@@ -114,6 +114,7 @@ public final class SensorController {
     public void stop() {
         provider.close();
         wanted.clear();
+        latest.clear();
         previousAcceleration=null;
         motion=new SensorPolicies.Stability();
         rotation=new SensorPolicies.Stability();

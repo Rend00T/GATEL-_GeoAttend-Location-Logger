@@ -153,7 +153,8 @@ public final class SQLiteOperations implements OperationalRepository {
         boolean checkout = attempt.attendanceId() > 0;
         SQLiteDatabase db = helper.getWritableDatabase();
         File published=null;
-        boolean saved=false;
+        boolean successful=false;
+        long id;
         db.beginTransaction();
         try {
             Attendance open = active(db, worker.id);
@@ -184,7 +185,6 @@ public final class SQLiteOperations implements OperationalRepository {
                 if (!simulated.passes(site.radius())) throw new IllegalArgumentException("Simulasi GPS belum valid");
                 distance = simulated.distance(); accuracy = simulated.accuracy();
             }
-            long id;
             if (checkout) {
                 long end = Math.max(now, open.start());
                 ContentValues update = trackingValues(open, "stopped", now, open.interval());
@@ -229,13 +229,14 @@ public final class SQLiteOperations implements OperationalRepository {
             long evidenceId=db.insertOrThrow("attendance_evidence",null,evidence);
             saveSensorSnapshots(db,evidenceId,attempt,now);
             db.setTransactionSuccessful();
-            saved=true;
-            if (checkout) runningId = 0;
-            return id;
+            successful=true;
         } finally {
+            // If finalization throws, leave the file for reconciliation against committed rows.
             db.endTransaction();
-            if (!saved && published!=null) published.delete();
+            if (!successful && published!=null) published.delete();
         }
+        if (checkout) runningId=0;
+        return id;
     }
 
     private static void saveSensorSnapshots(SQLiteDatabase db,long evidenceId,VerificationAttempt attempt,long now) {
@@ -387,11 +388,18 @@ public final class SQLiteOperations implements OperationalRepository {
 
     @Override public void reconcilePhotos() {
         java.util.HashSet<String> references=new java.util.HashSet<>();
-        try (Cursor row=helper.getReadableDatabase().rawQuery(
-                "SELECT photo_path_or_uri FROM attendance_evidence WHERE photo_path_or_uri IS NOT NULL",null)) {
-            while (row.moveToNext()) references.add(row.getString(0));
+        SQLiteDatabase db=helper.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            try (Cursor row=db.rawQuery(
+                    "SELECT photo_path_or_uri FROM attendance_evidence WHERE photo_path_or_uri IS NOT NULL",null)) {
+                while (row.moveToNext()) references.add(row.getString(0));
+            }
+            photos.sweep(references,System.currentTimeMillis());
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
         }
-        photos.sweep(references,System.currentTimeMillis());
     }
 
     @Override public void tracking(String next, int interval) {

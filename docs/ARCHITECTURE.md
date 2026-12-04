@@ -24,3 +24,7 @@ Sensor feedback uses screen-scoped SensorEventListener subscriptions with an ind
 ## Phase 5 capture dependencies
 
 GatelActivity owns the screen workflow and delegates capture to CameraController. AttendancePhotoStore normalizes private JPEGs. MlKitFaceVerifier produces immutable FaceEvidence for the specific image and operation. SQLiteOperations revalidates VerificationAttempt and applies attendance, sensor and file commitments. Authorized AttendanceEvidence drives G02, I06 and source-aware CSV. GPS and OpenStreetMap remain separate.
+
+## Stabilization boundaries
+
+A05 can host first-install setup without a new Activity or screen ID. InitialAdminSetup owns the transactional enrollment rule. CameraController releases preview and camera observers per generation. SQLiteOperations serializes reconciliation with writers and updates in-memory checkout tracking after finalization.

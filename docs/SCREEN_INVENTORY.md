@@ -135,3 +135,7 @@ Phase 4 updates F01–F06 with sensor state, C03–C05 with readiness guidance, 
 ## Phase 5
 
 All 51 identifiers are retained. C03 shows optional sensor readiness and camera requirements. C04 provides permission recovery, real preview and progress. C05 displays the current capture, face count and evidence summary. C06, C08, B02 and B03 display persisted provenance. G02 and I06 load each authorized photo separately. A07 and H04 explain selfie privacy and scope.
+
+## Stabilization
+
+The A05 authentication route also hosts initial admin setup for eligible fresh databases. All 51 route IDs remain in place. Camera controls enable capture only while preview is streaming.

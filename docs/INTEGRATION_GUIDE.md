@@ -20,3 +20,7 @@ Phase 4 implements SensorManager via AndroidSensorProvider. Phase 5 reads Sensor
 ## Phase 5
 
 REAL selfie is the default. For emulator walkthroughs, debug settings allow explicitly labeled selfie simulation. Operational photos use CameraX, then the bundled ML Kit detector. Phase 5 preserves the separate image picker for profile and field activity. Release requires real evidence. Local release admin provisioning is a deployment concern. See [camera integration](CAMERA_INTEGRATION.md).
+
+## Stabilization
+
+Use the [release guide](RELEASE_GUIDE.md) for local deployment and the [test matrix](TEST_MATRIX.md) for regression boundaries. GPS and sensor measurements, the CameraX preview stream, ML Kit inference and SQLite writes retain independent lifecycle checks.

@@ -70,6 +70,7 @@ public final class DatabaseHelper extends SQLiteOpenHelper {
         upgradeTo3(db);
         sample(db, "Departemen Teknologi Informasi ITS", -7.2813, 112.7946);
         sample(db, "Perpustakaan ITS", -7.2806, 112.7952);
+        com.gatel.app.services.InitialAdminSetup.initializeFreshDatabase(db);
     }
 
     private static void sample(SQLiteDatabase db, String name, double lat, double lon) {

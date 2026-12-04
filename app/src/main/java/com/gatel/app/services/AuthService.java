@@ -54,17 +54,21 @@ public final class AuthService {
     }
 
     public void register(String id, String name, String email, String password) {
-        if (!id.matches("[A-Za-z0-9._-]{3,64}") || id.equalsIgnoreCase("admin") || id.equalsIgnoreCase("worker"))
-            throw new IllegalArgumentException("ID harus 3–64 karakter dan tersedia");
-        if (name.length() < 2 || name.length() > 100 || email.length() > 254 || !Patterns.EMAIL_ADDRESS.matcher(email).matches())
-            throw new IllegalArgumentException("Periksa nama dan alamat email");
-        if (password.length() < 8 || password.length() > 256)
-            throw new IllegalArgumentException("Gunakan 8–256 karakter untuk kata sandi");
+        validateRegistration(id,name,email,password,8);
         try {
             insert(helper.getWritableDatabase(), hasher, id, name, email, password, "worker");
         } catch (SQLiteConstraintException duplicate) {
             throw new IllegalArgumentException("ID sudah digunakan");
         }
+    }
+
+    static void validateRegistration(String id,String name,String email,String password,int minimum) {
+        if (!id.matches("[A-Za-z0-9._-]{3,64}") || id.equalsIgnoreCase("admin") || id.equalsIgnoreCase("worker"))
+            throw new IllegalArgumentException("ID harus 3–64 karakter dan tersedia");
+        if (name.length() < 2 || name.length() > 100 || email.length() > 254 || !Patterns.EMAIL_ADDRESS.matcher(email).matches())
+            throw new IllegalArgumentException("Periksa nama dan alamat email");
+        if (password.length() < minimum || password.length() > 256)
+            throw new IllegalArgumentException("Gunakan " + minimum + "–256 karakter untuk kata sandi");
     }
 
     public static void insert(SQLiteDatabase db, PasswordHasher hasher, String id, String name,

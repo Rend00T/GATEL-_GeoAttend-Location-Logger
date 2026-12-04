@@ -36,3 +36,14 @@ See [Phase 4 checklist and verification](PHASE_4_REPORT.md) for sensor implement
 - [x] Capture-time sensors, authorized historical photos and independent CSV sources
 - [x] Phase 5 build and verification tracked in [the report](PHASE_5_REPORT.md)
 - [ ] Physical device verification
+
+## Stabilization checklist
+
+- [x] Baseline Gradle build, lint and Android tests
+- [x] Controlled initial local administrator setup and database integrity tests
+- [x] Photo transaction, camera readiness and sensor subscription updates
+- [x] Automated QA and academic mapping
+- [x] Debug APK and physical-device checklist
+- [ ] Physical-device acceptance
+- [ ] Production signing and signed release installation
+- [ ] Apply findings in 6C and refresh release readiness

@@ -20,6 +20,7 @@ public final class AndroidSensorProvider implements SensorProvider, SensorEventL
     private final EnumMap<Type,Sensor> devices = new EnumMap<>(Type.class);
     private final EnumMap<Type,State> states = new EnumMap<>(Type.class);
     private final EnumSet<Type> registered = EnumSet.noneOf(Type.class);
+    private final EnumMap<Type,Long> subscribedAt = new EnumMap<>(Type.class);
     private Consumer<SensorSnapshot> listener;
     private long sequence;
 
@@ -55,13 +56,21 @@ public final class AndroidSensorProvider implements SensorProvider, SensorEventL
             Sensor device=devices.get(type);
             if (device==null) continue;
             if (!required.contains(type)) {
-                if (registered.remove(type)) { manager.unregisterListener(this,device); states.put(type,State.PAUSED); }
+                if (registered.remove(type)) {
+                    subscribedAt.remove(type);
+                    manager.unregisterListener(this,device);
+                    states.put(type,State.PAUSED);
+                }
             } else if (!registered.contains(type) && states.get(type)!=State.REGISTRATION_FAILED) {
+                long started=SystemClock.elapsedRealtimeNanos();
                 boolean accepted;
                 try { accepted=manager.registerListener(this,device,type.vector?40_000:SensorManager.SENSOR_DELAY_NORMAL); }
                 catch (RuntimeException failure) { accepted=false; }
                 states.put(type,accepted?State.WAITING:State.REGISTRATION_FAILED);
-                if (accepted) registered.add(type);
+                if (accepted) {
+                    registered.add(type);
+                    subscribedAt.put(type,started);
+                }
                 sequence++;
             }
         }
@@ -73,7 +82,7 @@ public final class AndroidSensorProvider implements SensorProvider, SensorEventL
         if (type==null || listener==null || event.values.length<(type.vector?3:1)) return;
         long elapsed=event.timestamp;
         long age=SystemClock.elapsedRealtimeNanos()-elapsed;
-        if (age<0 || elapsed<=0) return;
+        if (age<0 || elapsed<subscribedAt.getOrDefault(type,Long.MAX_VALUE)) return;
         long time=System.currentTimeMillis()-age/1_000_000;
         Double x=type.vector?(double)event.values[0]:null;
         Double y=type.vector?(double)event.values[1]:null;
@@ -90,6 +99,7 @@ public final class AndroidSensorProvider implements SensorProvider, SensorEventL
     @Override public void close() {
         if (manager!=null) manager.unregisterListener(this);
         registered.clear();
+        subscribedAt.clear();
         listener=null;
         for (Type type:devices.keySet()) states.put(type,State.PAUSED);
     }

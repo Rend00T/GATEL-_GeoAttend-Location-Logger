@@ -39,3 +39,7 @@ The native project uses Java, Kotlin, XML, Material Components, ViewBinding, Com
 - [Camera integration](docs/CAMERA_INTEGRATION.md)
 - [ML Kit and controlled fixtures](docs/AI_FACE_DETECTION.md)
 - [Private photo evidence](docs/PHOTO_EVIDENCE_DESIGN.md)
+
+## Stabilization and device acceptance
+
+The fresh local administrator setup is documented in the [release guide](docs/RELEASE_GUIDE.md). See the [QA report](docs/PHASE_6_REPORT.md), [test matrix](docs/TEST_MATRIX.md) and [physical-device checklist](docs/PHYSICAL_DEVICE_TESTING.md).

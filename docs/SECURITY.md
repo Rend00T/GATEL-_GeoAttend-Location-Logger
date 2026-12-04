@@ -17,3 +17,7 @@ Phase 4 uses optional framework sensors without adding sensor permissions. Monit
 ## Phase 5 photo privacy
 
 Capture requires explicit user action. ML Kit processes the JPEG locally and reports face count. Attendance selfie's private storage is excluded from public sharing and CSV. Workers can read only owned records, while a validated same-device admin can inspect local records. No identity template or liveness result is generated. Printed images or replay can satisfy a face count. Release rejects demo components on the attendance write path. Incomplete historical demo sessions remain readable and can be completed via the debug workflow.
+
+## Local deployment trust
+
+The device custodian authorizes the initial setup and sets an administrator credential. Eligibility is checked inside a write transaction using the fresh deployment marker and absence of accounts. Worker registration still writes the worker role. Existing deployments do not reopen setup if admin access is lost. See [release guide](RELEASE_GUIDE.md).

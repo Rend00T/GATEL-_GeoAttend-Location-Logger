@@ -130,6 +130,7 @@ public abstract class GatelActivity extends AppCompatActivity {
     private androidx.activity.result.ActivityResultLauncher<String> cameraPermission;
     private long expectedAttendance = -1;
     private String screen = "A01";
+    private boolean initialAdminAvailable;
     private String role = "";
     private String historyFilter = "Semua";
     private String reportPeriod = "Bulan ini";
@@ -229,6 +230,7 @@ public abstract class GatelActivity extends AppCompatActivity {
             db.beginTransaction();
             try { DemoAccounts.seed(db); db.setTransactionSuccessful(); }
             finally { db.endTransaction(); }
+            initialAdminAvailable = com.gatel.app.services.InitialAdminSetup.available(db);
             repository.recoverTracking();
             repository.reconcilePhotos();
         }, () -> {
@@ -481,8 +483,11 @@ public abstract class GatelActivity extends AppCompatActivity {
         button.setAllCaps(false);
         button.setMinHeight(getResources().getDimensionPixelSize(R.dimen.touch_target));
         if (primary) {
-            button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color(R.color.brand)));
-            button.setTextColor(0xffffffff);
+            int[][] enabledStates={{-android.R.attr.state_enabled},{}};
+            button.setBackgroundTintList(new android.content.res.ColorStateList(enabledStates,
+                    new int[]{color(R.color.surface),color(R.color.brand)}));
+            button.setTextColor(new android.content.res.ColorStateList(enabledStates,
+                    new int[]{color(R.color.muted),0xffffffff}));
         } else {
             button.setTextColor(color(R.color.ink));
         }
@@ -707,6 +712,10 @@ public abstract class GatelActivity extends AppCompatActivity {
     private void finishIntro() { store.write("intro", "yes"); root("A05"); }
 
     private void login() {
+        if (initialAdminAvailable && role.isEmpty()) {
+            initialAdminSetup();
+            return;
+        }
         heading("Selamat datang");
         line("Masuk untuk mencatat kehadiran dan aktivitas lapangan.");
         EditText id = input("NRP / ID pengguna", store.read("remember_id", ""));
@@ -723,6 +732,30 @@ public abstract class GatelActivity extends AppCompatActivity {
                     () -> root(role.equals("admin") ? "I01" : "A07"));
         });
         link("Daftar akun", "A06");
+    }
+
+    private void initialAdminSetup() {
+        heading("Siapkan pengelola perangkat");
+        line("Lanjutkan hanya jika Anda bertanggung jawab atas penyiapan awal perangkat GATEL ini.");
+        EditText name=input("Nama pengelola",""), id=input("ID pengelola unik",""), email=input("Email","");
+        int secretType=InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+        EditText password=input("Kata sandi","",secretType), confirmation=input("Ulangi kata sandi","",secretType);
+        password.setSaveEnabled(false);
+        confirmation.setSaveEnabled(false);
+        line("Gunakan minimal 12 karakter, termasuk huruf dan angka.");
+        CheckBox authorized=new CheckBox(this);
+        authorized.setText(R.string.initial_admin_authorization);
+        append(body,authorized,-2,12);
+        action("Buat akun pengelola",true,() -> {
+            if (!authorized.isChecked()) { message("Konfirmasi kewenangan penyiapan perangkat."); return; }
+            String identifier=value(id), display=value(name), mail=value(email);
+            String secret=password.getText().toString(), repeated=confirmation.getText().toString();
+            runData(() -> {
+                var db=DatabaseHelper.get(this).getWritableDatabase();
+                com.gatel.app.services.InitialAdminSetup.provision(db,identifier,display,mail,secret,repeated);
+                initialAdminAvailable=false;
+            },() -> { render(); message("Akun pengelola dibuat. Silakan masuk."); });
+        });
     }
 
     private void register() {

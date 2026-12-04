@@ -7,6 +7,7 @@ import android.view.MotionEvent;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import com.gatel.app.R;
 import com.gatel.app.models.LocationPoint;
 import java.io.File;
 import java.util.ArrayList;
@@ -46,7 +47,7 @@ public final class GatelMap extends LinearLayout {
         map.setBackgroundColor(0xffe8efec);
         addView(map, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f));
         TextView notice = new TextView(context);
-        notice.setText("© OpenStreetMap contributors · Jika tile kosong, koordinat tetap tersedia");
+        notice.setText(R.string.osm_attribution);
         notice.setTextSize(12);
         notice.setMinHeight((int)(48 * getResources().getDisplayMetrics().density));
         notice.setGravity(android.view.Gravity.CENTER_VERTICAL);

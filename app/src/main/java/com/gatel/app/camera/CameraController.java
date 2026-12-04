@@ -31,6 +31,8 @@ public final class CameraController {
     private ImageCapture capture;
     private LiveData<CameraState> cameraState;
     private Observer<CameraState> cameraObserver;
+    private LiveData<PreviewView.StreamState> streamState;
+    private Observer<PreviewView.StreamState> streamObserver;
     private State state=State.IDLE;
     private long generation;
     private boolean canSwitch;
@@ -69,8 +71,15 @@ public final class CameraController {
                         .setJpegQuality(88).setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build();
                 preview.setSurfaceProvider(surface.getSurfaceProvider());
                 androidx.camera.core.Camera bound=provider.bindToLifecycle(lifecycle,selector,preview,capture);
-                state=State.READY;
-                feedback.accept(front?"Kamera depan · Siap":"Kamera belakang · Siap");
+                streamState=surface.getPreviewStreamState();
+                streamObserver=stream -> {
+                    if (ticket!=generation || state!=State.INITIALIZING && state!=State.READY) return;
+                    boolean streaming=stream==PreviewView.StreamState.STREAMING;
+                    state=streaming?State.READY:State.INITIALIZING;
+                    feedback.accept(streaming?(front?"Kamera depan · Siap":"Kamera belakang · Siap")
+                            :"Menunggu gambar kamera…");
+                };
+                streamState.observe(lifecycle,streamObserver);
                 cameraState=bound.getCameraInfo().getCameraState();
                 cameraObserver=status -> {
                     if (ticket!=generation || status.getError()==null) return;
@@ -154,6 +163,9 @@ public final class CameraController {
     public void release() {
         generation++;
         state=State.IDLE;
+        if (streamState!=null) streamState.removeObserver(streamObserver);
+        streamState=null;
+        streamObserver=null;
         if (cameraState!=null) cameraState.removeObserver(cameraObserver);
         cameraState=null;
         cameraObserver=null;

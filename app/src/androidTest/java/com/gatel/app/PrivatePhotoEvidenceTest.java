@@ -80,7 +80,14 @@ public final class PrivatePhotoEvidenceTest {
         assertNotEquals(historical.get(0).photoId(),historical.get(1).photoId());
         assertNotNull(photos.thumbnail(historical.get(0).photoId()));
         assertNotNull(photos.thumbnail(historical.get(1).photoId()));
+        FaceEvidence abandoned=fixture(photos,user,site,-1,UUID.randomUUID().toString(),1);
+        File orphan=photos.publish(abandoned.captureId,abandoned.sha256);
+        long old=System.currentTimeMillis()-2*86_400_000L;
+        assertTrue(orphan.setLastModified(old));
+        File retained=new File(app.getFilesDir(),"attendance_evidence/committed/"+first.captureId+".jpg");
+        assertTrue(retained.setLastModified(old));
         repo.reconcilePhotos();
+        assertFalse(orphan.exists());
         assertNotNull(photos.thumbnail(first.captureId));
         session.logout();
         String other="test-"+UUID.randomUUID();

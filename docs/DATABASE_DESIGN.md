@@ -75,3 +75,7 @@ Phase 4 retains schema v2. Each check-in/check-out evidence ID can receive one r
 ## Version 3 migration
 
 Additive v2 to v3 migration adds camera_source with DEMO default, capture_id, photo_captured_at, photo_requested_at, face_processed_at and photo_sha256. The partial unique capture ID index applies to new non-null IDs. Fresh install and v1 upgrades pass through the existing v2 schema evolution. Legacy rows retain references and gain no fabricated image or capture time. attendances.data_source continues to reflect GPS mode. See [photo and transaction boundaries](PHOTO_EVIDENCE_DESIGN.md).
+
+## Initial device setup
+
+SQLite application_id marks databases created by the current app as eligible for first setup. Provisioning requires an empty users table and atomically clears the marker after inserting the administrator. Existing databases keep their prior zero marker. No table or schema-version change is required. Fixture tests cover integrity_check and foreign_key_check.

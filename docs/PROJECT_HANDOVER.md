@@ -38,3 +38,7 @@ Phase 4 adds AndroidSensorProvider, SensorController, timestamped Compose charts
 ## Phase 5 current implementation
 
 CameraX 1.7.0 supplies preview and explicit JPEG capture. Bundled ML Kit Face Detection 16.1.7 validates one detected face on device. SQLite version 3 retains separate GPS, camera, AI and sensor provenance. Private photos are reviewed by their workers or local admins. Face recognition and liveness are outside scope. See [verification results](PHASE_5_REPORT.md) and [file lifecycle](PHOTO_EVIDENCE_DESIGN.md).
+
+## Stabilization
+
+Fresh databases support exclusive local admin setup. The existing seven-table schema remains version 3. Camera capture readiness follows preview streaming. The QA report and device acceptance guide record the remaining validation steps. See [QA results](PHASE_6_REPORT.md) and [physical testing](PHYSICAL_DEVICE_TESTING.md).
