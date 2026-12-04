@@ -1,0 +1,8 @@
+# Kebijakan sensor
+
+- **Gerak.** Perangkat dianggap stabil setelah sekitar satu detik pembacaan tenang. Perubahan magnitudo vektor antar event harus di bawah 0,8 m/s² dan magnitudo saat ini berjarak kurang dari 1,2 m/s² dari gravitasi 9,80665 m/s². Selang event harus di bawah 400 ms. Ini heuristik untuk kondisi perangkat, bukan jaminan kualitas foto.
+- **Guncangan.** Dua puncak minimal 2,15 g dalam 15–350 ms diperlukan. Cooldown 1,8 detik. Hanya gestur yang diaktifkan pengguna di C02 dapat meminta GPS. Permintaan memakai alur izin dan validasi Phase 3 serta dijaga agar tidak berjalan paralel.
+- **Rotasi.** Magnitudo giroskop di bawah 0,35 rad/s selama sekitar satu detik dinilai stabil. Nilai ini adalah kecepatan sudut, tanpa arah kompas atau sudut orientasi absolut.
+- **Cahaya.** Di bawah 30 lux gelap dan di atas 300 lux terang untuk panduan. Tema otomatis berpindah gelap di bawah 30 lux dan terang di atas 80 lux setelah ambang bertahan 2,5 detik. Di antara kedua ambang mode dipertahankan. Bila sensor tidak tersedia, gunakan tema sistem. Perubahan otomatis ditunda selama verifikasi atau pelacakan aktif.
+- **Proximity.** Nilai valid di bawah maximum range ditampilkan dekat. Nilai pada batas ditampilkan jauh. UI langsung menampilkan klasifikasi daripada mengklaim presisi jarak pada sensor biner.
+- **Bukti.** Snapshot meliputi sumber REAL/DEMO yang sebenarnya dipakai dan status ketersediaan. Ketidaktersediaan sensor opsional tidak menghambat presensi. Cahaya tidak mengukur pencahayaan wajah, dan proximity tidak memverifikasi liveness.
