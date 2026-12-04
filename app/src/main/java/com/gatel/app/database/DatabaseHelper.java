@@ -12,7 +12,7 @@ public final class DatabaseHelper extends SQLiteOpenHelper {
         return instance;
     }
 
-    private DatabaseHelper(Context context) { super(context, "gatel.db", null, 2); }
+    private DatabaseHelper(Context context) { super(context, "gatel.db", null, 3); }
 
     @Override public void onConfigure(SQLiteDatabase db) {
         db.setForeignKeyConstraintsEnabled(true);
@@ -67,6 +67,7 @@ public final class DatabaseHelper extends SQLiteOpenHelper {
                 + " data_source TEXT NOT NULL CHECK(data_source IN ('DEMO','REAL')), recorded_at INTEGER NOT NULL)");
         db.execSQL("CREATE INDEX snapshot_evidence ON sensor_snapshots(attendance_evidence_id)");
         upgradeTo2(db);
+        upgradeTo3(db);
         sample(db, "Departemen Teknologi Informasi ITS", -7.2813, 112.7946);
         sample(db, "Perpustakaan ITS", -7.2806, 112.7952);
     }
@@ -79,7 +80,12 @@ public final class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (oldVersion == 1 && newVersion == 2) { upgradeTo2(db); return; }
+        if (oldVersion==1 && (newVersion==2 || newVersion==3)) {
+            upgradeTo2(db);
+            if (newVersion==3) upgradeTo3(db);
+            return;
+        }
+        if (oldVersion==2 && newVersion==3) { upgradeTo3(db); return; }
         throw new IllegalStateException("Missing database migration " + oldVersion + " → " + newVersion);
     }
 
@@ -101,5 +107,15 @@ public final class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("CREATE INDEX accepted_route_order ON location_logs(attendance_id,source,id)");
         db.execSQL("ALTER TABLE activities ADD COLUMN location_measured_at INTEGER");
         db.execSQL("ALTER TABLE activities ADD COLUMN location_source TEXT CHECK(location_source IN ('DEMO','REAL'))");
+    }
+
+    private static void upgradeTo3(SQLiteDatabase db) {
+        db.execSQL("ALTER TABLE attendance_evidence ADD COLUMN camera_source TEXT NOT NULL DEFAULT 'DEMO' CHECK(camera_source IN ('DEMO','REAL'))");
+        db.execSQL("ALTER TABLE attendance_evidence ADD COLUMN capture_id TEXT");
+        db.execSQL("ALTER TABLE attendance_evidence ADD COLUMN photo_captured_at INTEGER");
+        db.execSQL("ALTER TABLE attendance_evidence ADD COLUMN photo_requested_at INTEGER");
+        db.execSQL("ALTER TABLE attendance_evidence ADD COLUMN face_processed_at INTEGER");
+        db.execSQL("ALTER TABLE attendance_evidence ADD COLUMN photo_sha256 TEXT");
+        db.execSQL("CREATE UNIQUE INDEX evidence_capture ON attendance_evidence(capture_id) WHERE capture_id IS NOT NULL");
     }
 }

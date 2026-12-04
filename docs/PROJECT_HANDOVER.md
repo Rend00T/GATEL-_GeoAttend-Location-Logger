@@ -8,8 +8,9 @@ GATEL uses the original Java/Kotlin Android project and 51 routes across nine mo
 | --- | --- |
 | Implemented | Local user registration, login, preferences and remember-me, account-scoped profile and history, supervisor site management and archive, transactional check-in and checkout, activity CRUD for an active session, date and status filtering, attendance statistics and CSV export |
 | Implemented in Phase 3 | Real GPS, conservative geofence, OpenStreetMap and foreground route logging |
-| Simulated | Explicit GPS demo mode, selfie face verdict and sensor output |
-| Future | CameraX, ML Kit, production administrator provisioning and remote authentication |
+| Simulated | Explicit debug modes for GPS, selfie and sensor output |
+| Implemented in Phase 5 | CameraX, on-device ML Kit face count and authorized historical photo evidence |
+| Future | Production administrator provisioning and remote authentication |
 
 ## Toolchain
 
@@ -25,7 +26,7 @@ Gradle Wrapper 9.6.0, AGP 9.4.1, Kotlin Compose plugin 2.2.10, Java source/targe
 - `app/src/test` contains JVM rule, password and CSV tests. `app/src/androidTest` contains SQLite, registration, account isolation, migration and rollback tests.
 - `docs/` contains design, Figma route inventory, handover, reports and screenshots.
 
-See [architecture](ARCHITECTURE.md) for UI/data boundaries, [database design](DATABASE_DESIGN.md) for the seven tables and version 2 migration, [security](SECURITY.md) for account and migration semantics, [screen inventory](SCREEN_INVENTORY.md) for exact route IDs and [Phase 2 report](PHASE_2_REPORT.md) for executed checks.
+See [architecture](ARCHITECTURE.md) for UI/data boundaries, [database design](DATABASE_DESIGN.md) for the seven tables and version 3 migration, [security](SECURITY.md) for account and migration semantics, [screen inventory](SCREEN_INVENTORY.md) for exact route IDs and [Phase 2 report](PHASE_2_REPORT.md) for executed checks.
 
 See [Phase 3 report](PHASE_3_REPORT.md) for executed checks and [OpenStreetMap setup](OPENSTREETMAP_SETUP.md) for emulator setup.
 
@@ -33,3 +34,7 @@ See [Phase 3 report](PHASE_3_REPORT.md) for executed checks and [OpenStreetMap s
 ## Phase 4
 
 Phase 4 adds AndroidSensorProvider, SensorController, timestamped Compose charts, and transactional sensor evidence while retaining schema v2. See [Phase 4 report](PHASE_4_REPORT.md) and [sensor integration](SENSOR_INTEGRATION.md).
+
+## Phase 5 current implementation
+
+CameraX 1.7.0 supplies preview and explicit JPEG capture. Bundled ML Kit Face Detection 16.1.7 validates one detected face on device. SQLite version 3 retains separate GPS, camera, AI and sensor provenance. Private photos are reviewed by their workers or local admins. Face recognition and liveness are outside scope. See [verification results](PHASE_5_REPORT.md) and [file lifecycle](PHOTO_EVIDENCE_DESIGN.md).

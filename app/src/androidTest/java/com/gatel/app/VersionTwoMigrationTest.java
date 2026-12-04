@@ -14,6 +14,14 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public final class VersionTwoMigrationTest {
     @Test public void preservesVersionOneRowsAndMarksEvidenceAsDemo() {
+        verifyUpgrade(true);
+    }
+
+    @Test public void chainsVersionOneToVersionThree() {
+        verifyUpgrade(false);
+    }
+
+    private void verifyUpgrade(boolean throughVersionTwo) {
         Context context = ApplicationProvider.getApplicationContext();
         String name = "v1-fixture-"+java.util.UUID.randomUUID()+".db";
         try {
@@ -26,7 +34,7 @@ public final class VersionTwoMigrationTest {
                 db.execSQL("INSERT INTO location_logs(id,attendance_id,latitude,longitude,recorded_at,source) VALUES(1,1,0,0,1,'DEMO')");
                 db.execSQL("INSERT INTO sensor_snapshots(id,attendance_evidence_id,sensor_type,availability_status,data_source,recorded_at) VALUES(1,1,'LIGHT','AVAILABLE','DEMO',1)");
             }
-            try (SQLiteOpenHelper helper=new SQLiteOpenHelper(context,name,null,2) {
+            if (throughVersionTwo) try (SQLiteOpenHelper helper=new SQLiteOpenHelper(context,name,null,2) {
                 @Override public void onConfigure(SQLiteDatabase db) { db.setForeignKeyConstraintsEnabled(true); }
                 @Override public void onCreate(SQLiteDatabase db) { fail("Unexpected fresh creation"); }
                 @Override public void onUpgrade(SQLiteDatabase db,int from,int to) {
@@ -42,6 +50,32 @@ public final class VersionTwoMigrationTest {
                 }
                 try (Cursor c=db.rawQuery("SELECT location_source,face_source,latitude FROM attendance_evidence",null)) {
                     assertTrue(c.moveToFirst()); assertEquals("DEMO",c.getString(0)); assertEquals("DEMO",c.getString(1)); assertTrue(c.isNull(2));
+                }
+                try (Cursor c=db.rawQuery("PRAGMA foreign_key_check",null)) { assertFalse(c.moveToFirst()); }
+            }
+            try (SQLiteOpenHelper helper=new SQLiteOpenHelper(context,name,null,3) {
+                @Override public void onConfigure(SQLiteDatabase db) { db.setForeignKeyConstraintsEnabled(true); }
+                @Override public void onCreate(SQLiteDatabase db) { fail("Unexpected fresh creation"); }
+                @Override public void onUpgrade(SQLiteDatabase db,int from,int to) {
+                    DatabaseHelper.get(context).onUpgrade(db,from,to);
+                }
+            }) {
+                SQLiteDatabase db=helper.getWritableDatabase();
+                assertEquals(3,db.getVersion());
+                for (String table:new String[]{"users","locations","attendances","activities","location_logs",
+                        "attendance_evidence","sensor_snapshots"}) {
+                    try (Cursor c=db.rawQuery("SELECT COUNT(*) FROM "+table,null)) {
+                        assertTrue(c.moveToFirst());
+                        assertEquals(table.equals("locations")?2:1,c.getInt(0));
+                    }
+                }
+                try (Cursor c=db.rawQuery("SELECT hex(password_hash) FROM users WHERE id=1",null)) {
+                    assertTrue(c.moveToFirst()); assertEquals("0011",c.getString(0));
+                }
+                try (Cursor c=db.rawQuery("SELECT camera_source,face_source,photo_path_or_uri,capture_id FROM attendance_evidence",null)) {
+                    assertTrue(c.moveToFirst());
+                    assertEquals("DEMO",c.getString(0)); assertEquals("DEMO",c.getString(1));
+                    assertTrue(c.isNull(2)); assertTrue(c.isNull(3));
                 }
                 try (Cursor c=db.rawQuery("PRAGMA foreign_key_check",null)) { assertFalse(c.moveToFirst()); }
             }

@@ -9,6 +9,11 @@ import android.os.SystemClock;
 import com.gatel.app.database.DatabaseHelper;
 import com.gatel.app.models.*;
 import com.gatel.app.BuildConfig;
+import com.gatel.app.ai.FaceEvidence;
+import com.gatel.app.ai.FaceValidationPolicy;
+import com.gatel.app.media.AttendancePhotoStore;
+import java.io.File;
+import java.io.IOException;
 import com.gatel.app.location.GeofenceValidator;
 import com.gatel.app.providers.DemoVerification;
 import com.gatel.app.providers.TrackingProvider;
@@ -20,12 +25,14 @@ import java.util.List;
 public final class SQLiteOperations implements OperationalRepository {
     private final DatabaseHelper helper;
     private final AuthService auth;
+    private final AttendancePhotoStore photos;
     private static volatile long runningId;
     private static volatile long runningElapsed;
 
     public SQLiteOperations(Context context, AuthService auth) {
         this.helper = DatabaseHelper.get(context);
         this.auth = auth;
+        this.photos = new AttendancePhotoStore(context);
     }
 
     private User require(String role) {
@@ -138,13 +145,15 @@ public final class SQLiteOperations implements OperationalRepository {
     @Override public long confirm(VerificationAttempt attempt) {
         User worker = require("worker");
         long now = System.currentTimeMillis();
-        if (!BuildConfig.DEBUG || attempt.userId() != worker.id || attempt.attemptId() == null
-                || !AttendancePolicy.fresh(attempt.startedAt(), now) || attempt.face() == null
-                || !attempt.face().valid() || attempt.face().faceCount() != 1 || !"DEMO".equals(attempt.face().source())
-                || attempt.face().timestamp() < attempt.startedAt() || !AttendancePolicy.fresh(attempt.face().timestamp(), now))
-            throw new IllegalArgumentException("Ulangi verifikasi. Selfie simulasi tersedia untuk build demonstrasi.");
+        FaceEvidence face=attempt.face();
+        if (attempt.userId()!=worker.id || !AttendancePolicy.fresh(attempt.startedAt(),now)
+                || !FaceValidationPolicy.eligible(face,worker.id,attempt.siteId(),attempt.attendanceId(),attempt.attemptId(),
+                attempt.startedAt(),now,SystemClock.elapsedRealtimeNanos(),BuildConfig.DEBUG,attempt.real()))
+            throw new IllegalArgumentException("Bukti kamera dan deteksi wajah tidak berlaku. Ambil ulang foto.");
         boolean checkout = attempt.attendanceId() > 0;
         SQLiteDatabase db = helper.getWritableDatabase();
+        File published=null;
+        boolean saved=false;
         db.beginTransaction();
         try {
             Attendance open = active(db, worker.id);
@@ -194,12 +203,24 @@ public final class SQLiteOperations implements OperationalRepository {
                 entry.put("data_source",source); entry.put("tracking_source",source); entry.put("created_at",now);
                 id = db.insertOrThrow("attendances",null,entry);
             }
+            if ("REAL".equals(face.cameraSource)) {
+                try {published=photos.publish(face.captureId,face.sha256);}
+                catch (IOException failure) {throw new IllegalArgumentException("Bukti foto tidak tersedia. Ambil ulang foto.");}
+            }
             ContentValues evidence = new ContentValues();
             evidence.put("attendance_id",id); evidence.put("evidence_type",checkout?"CHECK_OUT":"CHECK_IN");
             evidence.put("distance_meters",distance); evidence.put("location_accuracy_meters",accuracy);
-            evidence.put("location_valid",1); evidence.put("face_count",attempt.face().faceCount()); evidence.put("face_valid",1);
-            evidence.put("verification_source","DEMO"); evidence.put("location_source",source); evidence.put("face_source","DEMO");
-            evidence.put("captured_at",now); evidence.put("face_measured_at",attempt.face().timestamp());
+            evidence.put("location_valid",1); evidence.put("face_count",face.count); evidence.put("face_valid",1);
+            evidence.put("verification_source","REAL".equals(source) && "REAL".equals(face.faceSource)?"REAL":"DEMO");
+            evidence.put("location_source",source); evidence.put("face_source",face.faceSource);
+            evidence.put("camera_source",face.cameraSource);
+            evidence.put("captured_at",now); evidence.put("face_measured_at",face.processedAt);
+            evidence.put("face_processed_at",face.processedAt);
+            if (published!=null) {
+                evidence.put("capture_id",face.captureId); evidence.put("photo_path_or_uri",face.captureId);
+                evidence.put("photo_requested_at",face.requestedAt); evidence.put("photo_captured_at",face.capturedAt);
+                evidence.put("photo_sha256",face.sha256);
+            }
             evidence.put("attempt_id",attempt.attemptId());
             if (fix != null) {
                 evidence.put("latitude",fix.latitude()); evidence.put("longitude",fix.longitude());
@@ -208,9 +229,13 @@ public final class SQLiteOperations implements OperationalRepository {
             long evidenceId=db.insertOrThrow("attendance_evidence",null,evidence);
             saveSensorSnapshots(db,evidenceId,attempt,now);
             db.setTransactionSuccessful();
+            saved=true;
             if (checkout) runningId = 0;
             return id;
-        } finally { db.endTransaction(); }
+        } finally {
+            db.endTransaction();
+            if (!saved && published!=null) published.delete();
+        }
     }
 
     private static void saveSensorSnapshots(SQLiteDatabase db,long evidenceId,VerificationAttempt attempt,long now) {
@@ -219,7 +244,9 @@ public final class SQLiteOperations implements OperationalRepository {
         for (SensorSnapshot sample:attempt.sensors()) {
             if (sample==null || !sample.wellFormed() || !seen.add(sample.type())
                     || sample.recordedAt()<attempt.startedAt() || sample.recordedAt()>now
-                    || sample.recordedAt()>attempt.face().timestamp()+1_000
+                    || sample.recordedAt()>attempt.face().capturedAt+1_000
+                    || sample.usable() && sample.type().vector && sample.recordedAt()<attempt.face().requestedAt-2_000
+                    || !BuildConfig.DEBUG && !"REAL".equals(sample.source())
                     || source!=null && !source.equals(sample.source()))
                 throw new IllegalArgumentException("Bukti sensor tidak sesuai percobaan presensi.");
             source=sample.source();
@@ -332,20 +359,39 @@ public final class SQLiteOperations implements OperationalRepository {
         return result;
     }
 
-    @Override public List<String> evidence(long attendanceId) {
-        User actor = require(null);
-        SQLiteDatabase db = helper.getReadableDatabase();
+    @Override public List<AttendanceEvidence> attendanceEvidence(long attendanceId) {
+        User actor=require(null);
+        SQLiteDatabase db=helper.getReadableDatabase();
         ensureReadable(db,attendanceId,actor);
-        ArrayList<String> labels = new ArrayList<>();
-        try (Cursor c = db.rawQuery("SELECT * FROM attendance_evidence WHERE attendance_id=? ORDER BY id",args(attendanceId))) {
+        ArrayList<AttendanceEvidence> rows=new ArrayList<>();
+        try (Cursor c=db.rawQuery("SELECT * FROM attendance_evidence WHERE attendance_id=? ORDER BY id",args(attendanceId))) {
             while (c.moveToNext()) {
-                boolean real = "REAL".equals(text(c,"location_source"));
-                labels.add(text(c,"evidence_type")+" · GPS "+(real ? "nyata" : "simulasi")+" · Selfie simulasi"
-                        +"\n"+(real ? decimal(c,"latitude")+", "+decimal(c,"longitude")+" · " : "")
-                        +Math.round(decimal(c,"distance_meters"))+" m dari lokasi · ±"+Math.round(decimal(c,"location_accuracy_meters"))+" m");
+                String id=text(c,"photo_path_or_uri");
+                rows.add(new AttendanceEvidence(text(c,"evidence_type"),text(c,"location_source"),text(c,"camera_source"),
+                        text(c,"face_source"),AttendancePhotoStore.safeId(id)?id:null,num(c,"photo_captured_at"),
+                        (int)num(c,"face_count"),num(c,"face_valid")==1,nullable(c,"latitude"),nullable(c,"longitude"),
+                        decimal(c,"distance_meters"),nullable(c,"location_accuracy_meters")));
             }
         }
-        return labels;
+        return rows;
+    }
+
+    @Override public List<String> evidence(long attendanceId) {
+        ArrayList<String> rows=new ArrayList<>();
+        for (AttendanceEvidence item:attendanceEvidence(attendanceId)) {
+            rows.add(item.type()+" · GPS "+("REAL".equals(item.gpsSource())?"nyata":"simulasi")
+                    +" · Selfie "+("REAL".equals(item.cameraSource())?"nyata":"simulasi"));
+        }
+        return rows;
+    }
+
+    @Override public void reconcilePhotos() {
+        java.util.HashSet<String> references=new java.util.HashSet<>();
+        try (Cursor row=helper.getReadableDatabase().rawQuery(
+                "SELECT photo_path_or_uri FROM attendance_evidence WHERE photo_path_or_uri IS NOT NULL",null)) {
+            while (row.moveToNext()) references.add(row.getString(0));
+        }
+        photos.sweep(references,System.currentTimeMillis());
     }
 
     @Override public void tracking(String next, int interval) {

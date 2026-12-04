@@ -48,6 +48,7 @@ public final class SensorController {
         if (required.equals(wanted)) return;
         for (Type type:Type.values()) {
             if (wanted.contains(type) != required.contains(type)) {
+                latest.remove(type);
                 if (type==Type.ACCELEROMETER) {
                     previousAcceleration=null; motion=new SensorPolicies.Stability();
                     if (required.contains(type)) { shake=new SensorPolicies.ShakeDetector(); lastShakeAt=0; }

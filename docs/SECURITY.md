@@ -6,10 +6,14 @@ Only the debug source set seeds the two documented demonstration accounts. They 
 
 A stored user ID is rechecked against SQLite on restoration. With remember-me disabled, authentication lasts for the current app process. Logout clears the saved session, pauses running simulation, and clears route history. A remembered identifier may remain without granting access. The Activity validates role-specific destinations and the repository constrains mutations by role, owner, and active attendance. SharedPreferences stores lightweight settings and session IDs. Ambiguous legacy records stay quarantined in the original private preferences, and the legacy plaintext credential is scrubbed after processing.
 
-The manifest disables backup requests and keeps MainActivity non-exported. Document URIs require Android's picker and a granted permission. CSV exports contain attendance data only and require an explicit destination. Location evidence is marked REAL or DEMO, and selfie evidence remains DEMO. Phase 3 requests only foreground location permissions. The standard CSV omits coordinates. Device-reported mock locations are rejected, with no claim of spoof-proof verification.
+The manifest disables backup requests and keeps MainActivity non-exported. Document URIs require Android's picker and a granted permission. CSV exports contain attendance data only and require an explicit destination. Location evidence is marked REAL or DEMO, with independent camera and face detection provenance. Phase 3 requests only foreground location permissions. The standard CSV omits coordinates. Device-reported mock locations are rejected, with no claim of spoof-proof verification.
 
 This same-device prototype depends on Android app isolation and a trustworthy device clock. A rooted device, compromised app process or tampered database falls outside its protection. Retry delay is process-local. There is no remote identity verification, encryption-at-rest beyond platform storage protection, or production admin onboarding.
 
 ## Phase 4
 
 Phase 4 uses optional framework sensors without adding sensor permissions. Monitoring stops on pause. Evidence is scoped to the authenticated attendance attempt and readable only through authorized attendance queries.
+
+## Phase 5 photo privacy
+
+Capture requires explicit user action. ML Kit processes the JPEG locally and reports face count. Attendance selfie's private storage is excluded from public sharing and CSV. Workers can read only owned records, while a validated same-device admin can inspect local records. No identity template or liveness result is generated. Printed images or replay can satisfy a face count. Release rejects demo components on the attendance write path. Incomplete historical demo sessions remain readable and can be completed via the debug workflow.

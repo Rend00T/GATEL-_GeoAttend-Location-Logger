@@ -19,6 +19,8 @@ public interface OperationalRepository {
     void appendRoute(long id, long segment, LocationFix fix);
     List<LocationPoint> route(long attendanceId);
     List<String> evidence(long attendanceId);
+    List<AttendanceEvidence> attendanceEvidence(long attendanceId);
+    void reconcilePhotos();
     record HistoricalSensor(String evidenceType, SensorSnapshot snapshot) { }
     List<HistoricalSensor> sensorSnapshots(long attendanceId);
     void recoverTracking();

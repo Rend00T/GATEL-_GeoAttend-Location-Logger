@@ -27,3 +27,12 @@ Phase 3 status and executed checks appear in [the Phase 3 report](PHASE_3_REPORT
 ## Phase 4
 
 See [Phase 4 checklist and verification](PHASE_4_REPORT.md) for sensor implementation and build results.
+
+## Phase 5 implementation
+
+- [x] CameraX permission, preview, capture and lifecycle
+- [x] Bundled ML Kit face count and per-capture binding
+- [x] Private staging, schema 3 and transaction recovery
+- [x] Capture-time sensors, authorized historical photos and independent CSV sources
+- [x] Phase 5 build and verification tracked in [the report](PHASE_5_REPORT.md)
+- [ ] Physical device verification

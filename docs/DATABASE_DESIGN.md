@@ -1,6 +1,6 @@
 # GATEL database design
 
-SQLiteOpenHelper opens app-private `gatel.db`, schema version 2, with foreign keys enabled. Primary keys are SQLite INTEGER row IDs. Timestamps are epoch milliseconds. UI and CSV timestamps use Asia/Jakarta.
+SQLiteOpenHelper opens app-private `gatel.db`, schema version 3, with foreign keys enabled. Primary keys are SQLite INTEGER row IDs. Timestamps are epoch milliseconds. UI and CSV timestamps use Asia/Jakarta.
 
 ```mermaid
 erDiagram
@@ -71,3 +71,7 @@ DEMO defaults preserve existing evidence and route provenance. No table is dropp
 ## Phase 4
 
 Phase 4 retains schema v2. Each check-in/check-out evidence ID can receive one row per supported sensor in its transaction. Missing samples store NULL numeric fields and their availability. Historical rows retain their original source.
+
+## Version 3 migration
+
+Additive v2 to v3 migration adds camera_source with DEMO default, capture_id, photo_captured_at, photo_requested_at, face_processed_at and photo_sha256. The partial unique capture ID index applies to new non-null IDs. Fresh install and v1 upgrades pass through the existing v2 schema evolution. Legacy rows retain references and gain no fabricated image or capture time. attendances.data_source continues to reflect GPS mode. See [photo and transaction boundaries](PHOTO_EVIDENCE_DESIGN.md).

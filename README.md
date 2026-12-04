@@ -15,7 +15,7 @@
 
 Release builds do not seed these accounts. Checking **Ingat saya** persists authentication across process restarts after validating the user against SQLite. Without it, sign-in lasts for the current app process.
 
-The native project uses Java, Kotlin, XML, Material Components, ViewBinding, Compose and SQLiteOpenHelper. The 51 route IDs and the Figma design are retained. The debug build supports real device GPS, measured geofence validation and route logging, plus an explicit GPS demo mode. The four optional device sensors use the Android Sensor Framework by default. Selfie and face verification remain simulated. OpenStreetMap requires no map API key.
+The native project uses Java, Kotlin, XML, Material Components, ViewBinding, Compose and SQLiteOpenHelper. The 51 route IDs and the Figma design are retained. The debug build supports real device GPS, measured geofence validation and route logging, plus an explicit GPS demo mode. The four optional device sensors use the Android Sensor Framework by default. Phase 5 uses CameraX and bundled on-device ML Kit to capture and count faces. Check-in and checkout keep separate private evidence. OpenStreetMap requires no map API key.
 
 ## Review
 
@@ -32,3 +32,10 @@ The native project uses Java, Kotlin, XML, Material Components, ViewBinding, Com
 - [Integration guide](docs/INTEGRATION_GUIDE.md)
 - [Phase 2 verification](docs/PHASE_2_REPORT.md)
 - [Development checklist](docs/CHECKLIST.md)
+
+### Phase 5
+
+- [Verification report](docs/PHASE_5_REPORT.md)
+- [Camera integration](docs/CAMERA_INTEGRATION.md)
+- [ML Kit and controlled fixtures](docs/AI_FACE_DETECTION.md)
+- [Private photo evidence](docs/PHOTO_EVIDENCE_DESIGN.md)

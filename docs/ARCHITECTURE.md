@@ -20,3 +20,7 @@ FusedPosition owns device location callbacks and cancellation. GeofenceValidator
 ## Phase 4
 
 Sensor feedback uses screen-scoped SensorEventListener subscriptions with an independent light subscription for automatic theme. A bounded controller feeds Java labels and Compose charts. The evidence write shares the existing attendance transaction.
+
+## Phase 5 capture dependencies
+
+GatelActivity owns the screen workflow and delegates capture to CameraController. AttendancePhotoStore normalizes private JPEGs. MlKitFaceVerifier produces immutable FaceEvidence for the specific image and operation. SQLiteOperations revalidates VerificationAttempt and applies attendance, sensor and file commitments. Authorized AttendanceEvidence drives G02, I06 and source-aware CSV. GPS and OpenStreetMap remain separate.
