@@ -1,45 +1,42 @@
-# GATEL
+# GATEL · GeoAttend & Location Logger
 
-**GeoAttend & Location Logger** helps workers record local field attendance and activities. Phase 3 adds foreground GPS, OpenStreetMap and a route logger to the existing account-scoped SQLite data. A same-device supervisor can configure locations and review authorized local attendance.
+GATEL v1.0.0 is an Android Mobile Programming final project in the ITS academic context. Workers record field attendance, routes, and activities on the device. A local administrator configures sites and reviews authorized evidence.
 
-## Run the debug build
+![Worker dashboard in the Android emulator](docs/presentation_assets/03-worker-dashboard.png)
 
-1. Open the root in Android Studio. Use the IDE's JDK, Android SDK Platform 37.0 and an Android API 24+ device.
-2. Run `gradlew.bat assembleDebug testDebugUnitTest lintDebug`. Use `connectedDebugAndroidTest` with a test emulator.
-3. Install the debug APK or launch the app from Android Studio. Register a local worker or use a debug fixture.
+## Features
+
+- Local worker registration and one-time administrator setup on eligible fresh installations.
+- Foreground GPS, geofence validation, and OpenStreetMap markers and routes.
+- Compose charts for accelerometer, ambient light, proximity, and gyroscope, plus shake-to-refresh and automatic theme.
+- CameraX capture and bundled ML Kit face count, with separate private evidence for check-in and checkout.
+- Account-scoped history, field activities, and CSV export through Android’s document picker.
+
+## Build and run
+
+Use Android Studio’s JDK, SDK platform 37, and Android 7.0 or newer. Run `gradlew.bat assembleDebug testDebugUnitTest lintDebug` and install the debug APK. Run Android instrumentation on a designated emulator. For a hardware demo, verify GPS, sensor, and selfie modes are REAL.
 
 | Debug fixture | ID | Public demo password |
 | --- | --- | --- |
-| Worker | `worker` | `demo123` |
-| Same-device supervisor | `admin` | `demo123` |
+| Worker | worker | demo123 |
+| Local administrator | admin | demo123 |
 
-Release builds do not seed these accounts. Checking **Ingat saya** persists authentication across process restarts after validating the user against SQLite. Without it, sign-in lasts for the current app process.
+Release installations use first-device setup when eligible. See the [user manual](docs/USER_MANUAL.md) and [release guide](docs/RELEASE_GUIDE.md).
 
-The native project uses Java, Kotlin, XML, Material Components, ViewBinding, Compose and SQLiteOpenHelper. The 51 route IDs and the Figma design are retained. The debug build supports real device GPS, measured geofence validation and route logging, plus an explicit GPS demo mode. The four optional device sensors use the Android Sensor Framework by default. Phase 5 uses CameraX and bundled on-device ML Kit to capture and count faces. Check-in and checkout keep separate private evidence. OpenStreetMap requires no map API key.
+## Technology and data
 
-## Review
+Java 17, Kotlin, XML, ViewBinding, Material Components, and Compose serve the UI. GatelActivity coordinates authentication, hardware and repository boundaries. SQLiteOpenHelper manages seven tables at schema v3. Accounts use salted PBKDF2 hashes. Attendance retains site snapshots and independent evidence provenance. See the [architecture](docs/diagrams/SYSTEM_ARCHITECTURE.mmd), [ERD](docs/diagrams/ERD.mmd), and [database notes](docs/DATABASE_DESIGN.md).
 
-- [Phase 4 verification](docs/PHASE_4_REPORT.md)
-- [Sensor setup and lifecycle](docs/SENSOR_INTEGRATION.md)
-- [OpenStreetMap setup](docs/OPENSTREETMAP_SETUP.md)
-- [Phase 3 verification](docs/PHASE_3_REPORT.md)
+## Verification and limitations
+
+Final regression passed 19 JVM and 13 emulator instrumentation tests. Debug and release lint reported zero errors. See the [final QA report](docs/FINAL_PROJECT_REPORT.md) and [test matrix](docs/TEST_MATRIX.md). ML Kit counts visible faces. Identity, liveness, and replay resistance are outside scope. OSM tile rendering requires a working network or cache. GPS validation operates independently. Data and administrator access are local to the device.
+
+## Academic handover
+
+- [Course mapping](docs/COURSE_MATERIAL_MAPPING.md)
+- [Presentation handover](docs/PRESENTATION_HANDOVER.md)
+- [Demo guide](docs/DEMO_GUIDE.md)
+- [Screenshot index](docs/presentation_assets/ASSET_INDEX.md)
 - [Editable Figma design](https://www.figma.com/design/kYKM2gE5SL1ZzWKk51Qv1O)
-- [Project handover](docs/PROJECT_HANDOVER.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Database design](docs/DATABASE_DESIGN.md)
-- [Local security](docs/SECURITY.md)
-- [Screen inventory](docs/SCREEN_INVENTORY.md)
-- [Integration guide](docs/INTEGRATION_GUIDE.md)
-- [Phase 2 verification](docs/PHASE_2_REPORT.md)
-- [Development checklist](docs/CHECKLIST.md)
 
-### Phase 5
-
-- [Verification report](docs/PHASE_5_REPORT.md)
-- [Camera integration](docs/CAMERA_INTEGRATION.md)
-- [ML Kit and controlled fixtures](docs/AI_FACE_DETECTION.md)
-- [Private photo evidence](docs/PHOTO_EVIDENCE_DESIGN.md)
-
-## Stabilization and device acceptance
-
-The fresh local administrator setup is documented in the [release guide](docs/RELEASE_GUIDE.md). See the [QA report](docs/PHASE_6_REPORT.md), [test matrix](docs/TEST_MATRIX.md) and [physical-device checklist](docs/PHYSICAL_DEVICE_TESTING.md).
+Map data credit belongs to OpenStreetMap contributors. The detector is provided by Google ML Kit. The public NASA test fixture is credited in the [AI notes](docs/AI_FACE_DETECTION.md).

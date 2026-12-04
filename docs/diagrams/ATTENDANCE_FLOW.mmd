@@ -1,0 +1,20 @@
+flowchart TD
+  A[Worker signs in] --> B[Select confirmed site or resume original checkout site]
+  B --> C[Request precise GPS and validate geofence]
+  C -->|Rejected or unavailable| C
+  C -->|Eligible| D[Device readiness guidance]
+  D --> E{Camera permission and preview ready?}
+  E -->|No| F[Grant permission or retry]
+  F --> E
+  E -->|Yes| G[Capture JPEG and snapshot sensors]
+  G --> H[Normalize JPEG and count faces locally]
+  H --> I{Exactly one face?}
+  I -->|No| G
+  I -->|Yes| J[Review and confirm with fresh GPS]
+  J -->|Stale GPS| K[Request new fix and revalidate site]
+  K --> J
+  J -->|Stale photo| G
+  J -->|Eligible| L[Publish private photo and commit SQLite rows]
+  L -->|Failure| M[Report failure and recover or retake]
+  M --> G
+  L -->|Committed| N[Check-in or checkout success]

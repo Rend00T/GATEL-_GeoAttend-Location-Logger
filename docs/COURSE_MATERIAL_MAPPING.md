@@ -19,3 +19,9 @@ Berkas di materi/ memberi konteks topik perkuliahan. Pemetaan ini mengikuti sumb
 | SensorManager, listener dan lifecycle | AndroidSensorProvider.monitor/onSensorChanged/close dan SensorController memilih akselerometer, ambient light, proximity dan giroskop | Tes siklus subscription, snapshot dan kebijakan. Hardware PENDING |
 | Shake dan auto dark | SensorPolicies.ShakeDetector/LightThemePolicy dan GatelActivity.sensorRefresh | Tes kebijakan. Gestur dan cahaya fisik PENDING |
 | AI Face Detection | MlKitFaceVerifier dan FaceValidationPolicy | Inferensi bundled aktual pada fixture 0/1/2. Terimplementasi |
+
+
+
+## Bukti akhir
+
+Lihat [laporan final](FINAL_PROJECT_REPORT.md), [diagram](diagrams/README.md) dan [indeks screenshot](presentation_assets/ASSET_INDEX.md). Pengujian perangkat hanya dilaporkan secara umum oleh pemilik.

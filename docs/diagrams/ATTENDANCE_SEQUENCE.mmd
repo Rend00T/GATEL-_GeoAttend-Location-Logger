@@ -1,0 +1,26 @@
+sequenceDiagram
+  actor W as Worker
+  participant A as GatelActivity
+  participant G as FusedPosition
+  participant C as CameraController
+  participant M as ML Kit
+  participant P as AttendancePhotoStore
+  participant R as SQLiteOperations
+  W->>A: Choose site or start checkout
+  A->>G: Request precise fix
+  G-->>A: Fix and quality metadata
+  W->>A: Capture selfie
+  A->>C: Bind capture to current attempt
+  C->>A: Capture callback for sensor snapshot
+  C->>P: Normalize and stage JPEG
+  C->>M: Infer on prepared image
+  M-->>A: Face count via verifier
+  alt One face and fresh eligible evidence
+    W->>A: Confirm
+    A->>R: Submit verification attempt
+    R->>P: Verify digest and publish private JPEG
+    R->>R: Commit attendance, evidence and sensors
+    R-->>A: Attendance ID after commit
+  else Invalid or expired
+    A-->>W: Refresh GPS or retake selfie
+  end

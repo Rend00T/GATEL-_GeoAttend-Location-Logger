@@ -1,0 +1,10 @@
+flowchart TD
+  A[Active attendance] --> B[Start or resume foreground tracking]
+  B --> C[Receive Fused Location Provider fix]
+  C --> D{Current session and segment, acceptable fix?}
+  D -->|No| C
+  D -->|Yes| E[Append SQLite point and update route totals]
+  E --> F[Render route overlay independently of tile availability]
+  F --> C
+  B --> G[Pause, stop, background or checkout]
+  G --> H[Stop updates and retain saved points]

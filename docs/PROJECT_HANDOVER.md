@@ -42,3 +42,7 @@ CameraX 1.7.0 supplies preview and explicit JPEG capture. Bundled ML Kit Face De
 ## Stabilization
 
 Fresh databases support exclusive local admin setup. The existing seven-table schema remains version 3. Camera capture readiness follows preview streaming. The QA report and device acceptance guide record the remaining validation steps. See [QA results](PHASE_6_REPORT.md) and [physical testing](PHYSICAL_DEVICE_TESTING.md).
+
+## Penyerahan v1.0.0
+
+Gunakan [laporan akhir](FINAL_PROJECT_REPORT.md), [manual](USER_MANUAL.md), [diagram](diagrams/README.md), dan [handover presentasi](PRESENTATION_HANDOVER.md). Fitur dibekukan untuk penyerahan akademik.

@@ -28,3 +28,7 @@ GatelActivity owns the screen workflow and delegates capture to CameraController
 ## Stabilization boundaries
 
 A05 can host first-install setup without a new Activity or screen ID. InitialAdminSetup owns the transactional enrollment rule. CameraController releases preview and camera observers per generation. SQLiteOperations serializes reconciliation with writers and updates in-memory checkout tracking after finalization.
+
+## Diagram penyerahan
+
+[Arsitektur dan alur Mermaid](diagrams/README.md) mencakup Activity, repository, penyimpanan, GPS, sensor, kamera dan inferensi lokal.

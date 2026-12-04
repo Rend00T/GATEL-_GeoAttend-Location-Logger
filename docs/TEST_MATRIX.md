@@ -18,3 +18,10 @@ PASS berlaku untuk metode dan lingkungan yang tercatat. PENDING memerlukan pengu
 | Rilis | PASS assembleRelease. Penandatanganan produksi, instalasi hasil signed dan provisioning melalui UI rilis PENDING |
 | Full workflow | Penyimpanan check-in/checkout terpisah diverifikasi pada tes. Checklist fisik mencakup login, GPS, kamera, aktivitas CRUD, tracking, riwayat dan CSV SAF |
 | 6C | PENDING laporan ponsel, reproduksi, perbaikan, regresi dan keputusan rilis |
+
+
+
+
+## Penerimaan v1.0.0
+
+Build debug dan release unsigned, 19 JVM, 13 instrumentasi pada emulator-5554, dan lint debug 0 error, 25 warning, 1 hint. Lint release 0 error, 24 warning, 1 hint. APK debug berhasil diverifikasi dengan apksigner. Pemilik melaporkan telah menguji perangkat fisik dan tidak menemukan hambatan. Status per skenario fisik tetap belum terverifikasi karena hasil terperinci tidak tersedia. Instalasi signed release tetap PENDING.

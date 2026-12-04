@@ -9,3 +9,9 @@
 | G6-05 | P1 | Tile OSM tidak terlihat pada lingkungan emulator yang sebelumnya bermasalah DNS. | Akses jaringan emulator belum terbukti berfungsi untuk tile. | Pertahankan cache HTTPS, atribusi dan pemisahan render dari GPS. | PENDING pada jaringan ponsel |
 | G6-06 | P2 | Lint menandai string UI hardcoded, custom view dan versi SDK/Compose. | Implementasi UI programatis dan dependensi baseline. | Tinjau peringatan, perbaiki lint yang terkait secara terbatas. | Sebagian terbuka |
 | G6-07 | P2 | Kamera emulator menghasilkan nol wajah. Tombol konfirmasi berstatus disabled tetapi warna tombol sama dengan status aktif. | Tint aksi utama statis. | Gunakan warna tombol dan teks berdasarkan enabled. | Diperbaiki pada sumber |
+
+
+
+## Penutupan regresi akhir
+
+Regresi final lulus tanpa temuan kritis baru. G6-05 tetap terbuka untuk pembuktian tile pada jaringan perangkat. Pengujian UI signed release untuk G6-01, fault injection finalisasi commit pada G6-02, dan audit aksesibilitas menyeluruh masih terbatas. Laporan umum pemilik tidak mengubah status per kasus.

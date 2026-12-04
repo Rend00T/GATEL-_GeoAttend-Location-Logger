@@ -674,7 +674,7 @@ public abstract class GatelActivity extends AppCompatActivity {
                 card("Bukti foto","Foto disimpan privat dan dapat dilihat pemilik serta admin lokal. Deteksi lokal menghitung wajah tanpa menyimpan identitas atau embedding.");
                 card("Batas verifikasi","Deteksi wajah tidak memastikan identitas atau liveness.");
                 card("Status izin", "Lokasi dan kamera tidak diperlukan untuk menjalankan simulasi."); break;
-            case "H05": heading("GATEL"); line("GeoAttend & Location Logger · 1.0 demo");
+            case "H05": heading("GATEL"); line("GeoAttend & Location Logger · " + BuildConfig.VERSION_NAME);
                 line("Presensi lapangan, pelacakan rute, dan dokumentasi kegiatan.");
                 line("Aplikasi Android · Proyek Akhir Pemrograman Mobile · Institut Teknologi Sepuluh Nopember"); break;
             case "H06":

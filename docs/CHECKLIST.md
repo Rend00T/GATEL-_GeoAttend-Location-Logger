@@ -47,3 +47,12 @@ See [Phase 4 checklist and verification](PHASE_4_REPORT.md) for sensor implement
 - [ ] Physical-device acceptance
 - [ ] Production signing and signed release installation
 - [ ] Apply findings in 6C and refresh release readiness
+
+## Penyerahan akhir
+
+- [x] Terapkan versi 1.0.0 dan versionCode 2.
+- [x] Jalankan regresi build, JVM, lint dan instrumentasi emulator.
+- [x] Catat laporan pengujian umum pemilik.
+- [x] Siapkan dokumen, diagram, aset aman dan dua arsip.
+- [ ] Verifikasi skenario fisik dengan catatan per langkah.
+- [ ] Tanda tangani release dengan keystore pemilik dan uji instalasinya.

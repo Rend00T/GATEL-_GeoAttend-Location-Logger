@@ -1,0 +1,19 @@
+flowchart TD
+  UI[AuthActivity / MainActivity / ContentFragment] --> GA[GatelActivity]
+  GA --> Views[XML, ViewBinding and Compose sensor charts]
+  GA --> Auth[AuthService / InitialAdminSetup]
+  Auth --> Prefs[SessionManager / SharedPreferences]
+  Auth --> DB[DatabaseHelper / SQLite]
+  GA --> Repo[OperationalRepository / SQLiteOperations]
+  Repo --> DB
+  GA --> GPS[FusedPosition / Fused Location Provider]
+  GA --> Map[GatelMap / osmdroid]
+  Map --> OSM[OpenStreetMap HTTPS tiles]
+  GA --> Sensor[SensorController / AndroidSensorProvider]
+  Sensor --> HW[SensorManager]
+  GA --> Camera[CameraController / CameraX]
+  Camera --> Photos[AttendancePhotoStore]
+  Camera --> ML[MlKitFaceVerifier / bundled ML Kit]
+  Photos --> Image[Private JPEG staging and committed files]
+  Repo --> Photos
+  Repo --> CSV[ReportCsv / Android document picker]

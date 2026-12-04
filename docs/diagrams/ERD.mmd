@@ -1,0 +1,137 @@
+erDiagram
+  USERS o|--o{ LOCATIONS : creates
+  USERS o|--o{ LOCATIONS : confirms
+  USERS ||--o{ ATTENDANCES : owns
+  LOCATIONS ||--o{ ATTENDANCES : hosts
+  USERS ||--o{ ACTIVITIES : owns
+  ATTENDANCES ||--o{ ACTIVITIES : contains
+  ATTENDANCES ||--o{ LOCATION_LOGS : records
+  ATTENDANCES ||--o{ ATTENDANCE_EVIDENCE : verifies
+  ATTENDANCE_EVIDENCE ||--o{ SENSOR_SNAPSHOTS : measures
+  USERS {
+    INTEGER id PK
+    TEXT identifier UK
+    TEXT full_name
+    TEXT email
+    BLOB password_hash
+    BLOB password_salt
+    TEXT password_algorithm
+    INTEGER password_iterations
+    TEXT role
+    TEXT profile_image_uri
+    INTEGER is_active
+    INTEGER created_at
+    INTEGER updated_at
+  }
+  LOCATIONS {
+    INTEGER id PK
+    TEXT name
+    TEXT address
+    REAL latitude
+    REAL longitude
+    INTEGER radius_meters
+    TEXT check_in_time
+    TEXT check_out_time
+    INTEGER late_tolerance_minutes
+    INTEGER is_active
+    INTEGER created_by FK
+    INTEGER is_sample
+    INTEGER created_at
+    INTEGER updated_at
+    INTEGER coordinate_confirmed_by FK
+  }
+  ATTENDANCES {
+    INTEGER id PK
+    INTEGER user_id FK
+    INTEGER location_id FK
+    TEXT location_name_snapshot
+    REAL latitude_snapshot
+    REAL longitude_snapshot
+    INTEGER radius_snapshot
+    TEXT schedule_snapshot
+    INTEGER check_in_at
+    INTEGER check_out_at
+    TEXT attendance_status
+    TEXT punctuality_status
+    INTEGER duration_seconds
+    INTEGER tracking_duration_seconds
+    TEXT tracking_state
+    INTEGER tracking_started_at
+    INTEGER tracking_accumulated_seconds
+    REAL tracking_distance_meters
+    INTEGER tracking_point_count
+    INTEGER tracking_interval_seconds
+    TEXT data_source
+    INTEGER created_at
+    INTEGER updated_at
+    TEXT tracking_source
+    INTEGER route_segment
+    INTEGER tracking_started_elapsed
+  }
+  ACTIVITIES {
+    INTEGER id PK
+    INTEGER user_id FK
+    INTEGER attendance_id FK
+    TEXT title
+    TEXT category
+    TEXT description
+    TEXT photo_uri
+    REAL latitude
+    REAL longitude
+    TEXT location_name_snapshot
+    INTEGER created_at
+    INTEGER updated_at
+    INTEGER location_measured_at
+    TEXT location_source
+  }
+  LOCATION_LOGS {
+    INTEGER id PK
+    INTEGER attendance_id FK
+    REAL latitude
+    REAL longitude
+    REAL accuracy_meters
+    INTEGER recorded_at
+    TEXT source
+    INTEGER segment_id
+    INTEGER elapsed_nanos
+  }
+  ATTENDANCE_EVIDENCE {
+    INTEGER id PK
+    INTEGER attendance_id FK
+    TEXT evidence_type
+    REAL latitude
+    REAL longitude
+    REAL distance_meters
+    REAL location_accuracy_meters
+    INTEGER location_valid
+    INTEGER face_count
+    INTEGER face_valid
+    TEXT photo_path_or_uri
+    TEXT verification_source
+    INTEGER captured_at
+    TEXT location_source
+    TEXT face_source
+    INTEGER location_measured_at
+    INTEGER face_measured_at
+    INTEGER mock_location
+    TEXT attempt_id UK
+    TEXT camera_source
+    TEXT capture_id UK
+    INTEGER photo_captured_at
+    INTEGER photo_requested_at
+    INTEGER face_processed_at
+    TEXT photo_sha256
+  }
+  SENSOR_SNAPSHOTS {
+    INTEGER id PK
+    INTEGER attendance_evidence_id FK
+    TEXT sensor_type
+    REAL x
+    REAL y
+    REAL z
+    REAL scalar_value
+    TEXT unit
+    TEXT availability_status
+    TEXT data_source
+    INTEGER recorded_at
+  }

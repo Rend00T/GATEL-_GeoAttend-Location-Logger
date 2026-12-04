@@ -48,3 +48,8 @@ if ($appPid) { & $adb -s SERIAL logcat -d -t 250 --pid=$appPid > gatel-log-sanit
 ```
 
 Pada 6C, temuan digunakan untuk reproduksi, perbaikan, regresi, pembuatan ulang APK, pembaruan matriks dan keputusan kesiapan.
+
+
+## Status penerimaan v1.0.0
+
+Pemilik melaporkan telah menguji aplikasi pada ponsel fisik dan tidak melaporkan kendala yang menghalangi penggunaan. Checklist di atas tetap menjadi daftar skenario yang hasilnya belum terverifikasi per langkah. Pengujian ulang otomatis dilakukan di emulator-5554.

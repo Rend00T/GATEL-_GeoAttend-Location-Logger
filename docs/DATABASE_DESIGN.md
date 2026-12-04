@@ -79,3 +79,7 @@ Additive v2 to v3 migration adds camera_source with DEMO default, capture_id, ph
 ## Initial device setup
 
 SQLite application_id marks databases created by the current app as eligible for first setup. Provisioning requires an empty users table and atomically clears the marker after inserting the administrator. Existing databases keep their prior zero marker. No table or schema-version change is required. Fixture tests cover integrity_check and foreign_key_check.
+
+## ERD penyerahan
+
+[ERD Mermaid SQLite v3](diagrams/ERD.mmd) menampilkan kolom hasil DDL dan migrasi. Database dan aturan migrasi dipertahankan pada v1.0.0.

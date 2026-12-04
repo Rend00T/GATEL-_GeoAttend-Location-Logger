@@ -1,0 +1,10 @@
+flowchart TD
+  A[CameraX ImageCapture] --> B[Private raw staging]
+  B --> C[Bounded decode, EXIF orientation and normalized JPEG]
+  C --> D[Bundled ML Kit inference on normalized image]
+  D --> E{Face count}
+  E -->|Zero, multiple or error| F[Reject and retake]
+  E -->|One| G[Bind attempt, timestamps and SHA-256]
+  G --> H{GPS and attendance policy pass?}
+  H -->|No| I[Refresh GPS or retake]
+  H -->|Yes| J[Publish private JPEG and save SQLite evidence]
