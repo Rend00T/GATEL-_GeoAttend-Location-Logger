@@ -18,3 +18,7 @@
 | 12 | Kesimpulan dan peluang sinkronisasi terotorisasi serta pengujian lintas perangkat |
 
 Gunakan [indeks gambar](presentation_assets/ASSET_INDEX.md), [diagram](diagrams/README.md), [panduan demo](DEMO_GUIDE.md), dan [Q&A teknis](TECHNICAL_QA.md). Beri label pada data demo dan input emulator.
+
+## Pembaruan untuk v1.1.0
+
+Jelaskan perbedaan alur Check-in, Aktivitas, checkout dan riwayat menggunakan [laporan Phase 8](PHASE_8_REPORT.md). Gambar di direktori aset final sebelumnya mendokumentasikan baseline v1.0.0. Gunakan screenshot Phase 8 untuk menyajikan alur baru.

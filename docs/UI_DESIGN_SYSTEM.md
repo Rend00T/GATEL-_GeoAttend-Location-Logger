@@ -20,3 +20,6 @@ Gunakan grid dasar 4 dp, padding layar 20 dp, jarak utama 8–24 dp, radius kart
 Figma memakai dua koleksi warna karena koleksi awal tidak menerima mode kedua. Bagian gelap memakai token dari koleksinya sendiri. Pustaka visual memuat tombol, input, kartu, navigasi, pemuatan, dialog, peta, dan indikator verifikasi yang dapat diedit. Komponen Android dibangun dari Material Views, layout XML, helper tampilan, drawable vektor dan grafik Compose.
 
 [Lihat desain dan komponen di Figma](https://www.figma.com/design/kYKM2gE5SL1ZzWKk51Qv1O?node-id=2-16).
+## Revisi Android v1.1.0
+
+Warna teal, surface dan tema gelap yang ada dipertahankan. Navigasi menggunakan empat tab untuk tiap peran. Ringkasan, tombol utama dan keadaan kosong memakai bahasa tugas pengguna. Panel progresif memuat peta, bukti dan diagnostik dengan aksi yang menjelaskan status buka atau tutup. Lihat [spesifikasi](UI_UX_REVISION_SPEC.md).

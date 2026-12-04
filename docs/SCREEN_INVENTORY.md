@@ -139,3 +139,7 @@ All 51 identifiers are retained. C03 shows optional sensor readiness and camera 
 ## Stabilization
 
 The A05 authentication route also hosts initial admin setup for eligible fresh databases. All 51 route IDs remain in place. Camera controls enable capture only while preview is streaming.
+
+## Navigasi v1.1.0
+
+B01–B03, E01, G01 dan H01 adalah tab utama pekerja. D01–D04 tetap digunakan dari Aktivitas dan alur perjalanan. F01–F06 tersedia melalui Profil. C03 bersifat opsional. C07 memuat satu konfirmasi. A03–A04 adalah info opsional. B04 kini menyatakan keadaan kosong. G02/I06 menggunakan panel detail.

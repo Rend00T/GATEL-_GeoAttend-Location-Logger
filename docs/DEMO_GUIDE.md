@@ -8,3 +8,7 @@ Untuk walkthrough emulator, build debug menyediakan pilihan GPS dan selfie demo 
 ## Urutan presentasi v1.0.0
 
 Siapkan titik uji melalui admin. Tampilkan GPS, grafik sensor dan kamera, lalu check-in, rute, satu aktivitas, checkout, bukti dan CSV. Sediakan [screenshot emulator](presentation_assets/ASSET_INDEX.md) jika jaringan atau hardware menghambat demo. Jelaskan bahwa demo APK bertanda tangan debug, simulasi adalah mode eksplisit, dan pemilik melaporkan pengujian ponsel secara umum.
+
+## Demo v1.1.0
+
+Tunjukkan empat tab. Jalankan Check-in dan lanjutkan langsung dari status lokasi ke selfie. Tampilkan Aktivitas untuk perjalanan dan catatan kerja. Selesaikan checkout dan buka panel bukti dari Riwayat. Diagnostik ada di Profil, dan switch debug berada di panel Pengaturan demonstrasi.

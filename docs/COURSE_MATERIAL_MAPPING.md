@@ -25,3 +25,7 @@ Berkas di materi/ memberi konteks topik perkuliahan. Pemetaan ini mengikuti sumb
 ## Bukti akhir
 
 Lihat [laporan final](FINAL_PROJECT_REPORT.md), [diagram](diagrams/README.md) dan [indeks screenshot](presentation_assets/ASSET_INDEX.md). Pengujian perangkat hanya dilaporkan secara umum oleh pemilik.
+
+## Cakupan v1.1.0
+
+ListView dan ArrayAdapter riwayat, Activity/Fragment, penyimpanan, serta Compose sensor tetap dipakai. Lokasi masuk ke alur presensi, peta melalui Aktivitas dan detail, serta sensor melalui Profil. Lihat [revisi UI/UX](UI_UX_REVISION_SPEC.md).

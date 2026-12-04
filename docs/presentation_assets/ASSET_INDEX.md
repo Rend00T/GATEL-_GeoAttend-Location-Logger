@@ -21,3 +21,16 @@ Aset di bawah berasal dari aplikasi GATEL pada emulator, termasuk beberapa build
 | [18-checkout-success.png](18-checkout-success.png) | C08 | Konfirmasi checkout demo | Emulator, phase4-checkout-snapshot.png |
 | [19-attendance-history.png](19-attendance-history.png) | G01 | Riwayat akun contoh | Emulator, riwayat.png |
 | [20-attendance-evidence.png](20-attendance-evidence.png) | G02 | Snapshot sensor dari alur uji | Emulator, phase4-historical-evidence.png |
+
+## Aset revisi Android v1.1.0
+
+| Layar | Tangkapan layar | Sumber |
+| --- | --- | --- |
+| B01 | [Beranda sebelum check-in](../screenshots/phase8-beranda-awal.png) | Emulator |
+| B02 | [Beranda saat bertugas](../screenshots/phase8-beranda-bertugas.png) | Emulator demo |
+| B03 | [Beranda selesai](../screenshots/phase8-beranda-selesai.png) | Emulator demo |
+| E01 | [Aktivitas dan perjalanan](../screenshots/phase8-aktivitas-aktif.png) | Emulator demo |
+| C02 | [Validasi lokasi](../screenshots/phase8-validasi-lokasi.png) | Emulator demo |
+| C05 | [Tinjau selfie](../screenshots/phase8-tinjau-selfie-demo.png) | Emulator demo |
+| G02 | [Panel bukti](../screenshots/phase8-bukti.png) | Emulator demo |
+| I01 | [Dasbor admin](../screenshots/phase8-admin.png) | Emulator |

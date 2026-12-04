@@ -1,6 +1,6 @@
 # GATEL · GeoAttend & Location Logger
 
-GATEL v1.0.0 is an Android Mobile Programming final project in the ITS academic context. Workers record field attendance, routes, and activities on the device. A local administrator configures sites and reviews authorized evidence.
+GATEL v1.1.0 is an Android Mobile Programming final project in the ITS academic context. Workers record field attendance, routes, and activities on the device. A local administrator configures sites and reviews authorized evidence.
 
 ![Worker dashboard in the Android emulator](docs/presentation_assets/03-worker-dashboard.png)
 
@@ -29,7 +29,7 @@ Java 17, Kotlin, XML, ViewBinding, Material Components, and Compose serve the UI
 
 ## Verification and limitations
 
-Final regression passed 19 JVM and 13 emulator instrumentation tests. Debug and release lint reported zero errors. See the [final QA report](docs/FINAL_PROJECT_REPORT.md) and [test matrix](docs/TEST_MATRIX.md). ML Kit counts visible faces. Identity, liveness, and replay resistance are outside scope. OSM tile rendering requires a working network or cache. GPS validation operates independently. Data and administrator access are local to the device.
+See the Phase 8 report for v1.1.0 results. The v1.0.0 baseline passed 19 JVM and 13 emulator instrumentation tests. See the [final QA report](docs/FINAL_PROJECT_REPORT.md) and [test matrix](docs/TEST_MATRIX.md). ML Kit counts visible faces. Identity, liveness, and replay resistance are outside scope. OSM tile rendering requires a working network or cache. GPS validation operates independently. Data and administrator access are local to the device.
 
 ## Academic handover
 
@@ -40,3 +40,8 @@ Final regression passed 19 JVM and 13 emulator instrumentation tests. Debug and 
 - [Editable Figma design](https://www.figma.com/design/kYKM2gE5SL1ZzWKk51Qv1O)
 
 Map data credit belongs to OpenStreetMap contributors. The detector is provided by Google ML Kit. The public NASA test fixture is credited in the [AI notes](docs/AI_FACE_DETECTION.md).
+
+
+## Antarmuka v1.1.0
+
+Pekerja memakai Beranda, Aktivitas, Riwayat dan Profil. Diagnostik sensor ada di Profil. Aktivitas menggabungkan perjalanan dan catatan pekerjaan. Baca [spesifikasi revisi](docs/UI_UX_REVISION_SPEC.md) dan [laporan Phase 8](docs/PHASE_8_REPORT.md).

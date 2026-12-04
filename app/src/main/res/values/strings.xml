@@ -3,4 +3,9 @@
     <string name="shake_refresh">Guncang untuk memperbarui GPS</string>
     <string name="osm_attribution">© OpenStreetMap contributors · Jika tile kosong, koordinat tetap tersedia</string>
     <string name="initial_admin_authorization">Saya berwenang menyiapkan perangkat ini</string>
+    <string name="disclosure_show">%1$s · Tampilkan</string>
+    <string name="disclosure_hide">%1$s · Sembunyikan</string>
+    <string name="location_demo_distance">GPS simulasi · %1$d m</string>
+    <string name="location_radius_accuracy">Radius %1$d m · akurasi ±%2$d m</string>
+    <string name="location_distance">%1$d m dari lokasi</string>
 </resources>

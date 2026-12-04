@@ -33,3 +33,8 @@ Rincian perangkat, sensor per skenario, dan hasil signed release belum diberikan
 Artefak dikelompokkan di GATEL_FINAL_DELIVERABLES di luar proyek. Paket mencakup APK demo, APK unsigned, arsip sumber, arsip review, dan checksum. Metrik ukuran ZIP sumber dicatat dalam FINAL_PROJECT_METRICS.md di arsip review agar ukuran arsip sumber tidak bergantung pada dirinya sendiri.
 
 Dokumentasi mencakup [manual](USER_MANUAL.md), [pemetaan mata kuliah](COURSE_MATERIAL_MAPPING.md), [diagram](diagrams/README.md), [panduan demo](DEMO_GUIDE.md), [aset screenshot](presentation_assets/ASSET_INDEX.md), [handover presentasi](PRESENTATION_HANDOVER.md), dan [Q&A](TECHNICAL_QA.md). Penyerahan lokal ini membekukan cakupan fitur. Pesan commit yang disiapkan `release: finalize GATEL v1.0.0 for Mobile Programming final project`. Signed release dan penerimaan per skenario tetap memerlukan hasil perangkat yang terdokumentasi.
+
+
+## Versi lanjutan 1.1.0
+
+Laporan ini mempertahankan baseline akhir 1.0.0. Perubahan navigasi, desain dan hasil pengujian versi lanjutan ada di [laporan Phase 8](PHASE_8_REPORT.md).

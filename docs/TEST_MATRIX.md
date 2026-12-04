@@ -25,3 +25,8 @@ PASS berlaku untuk metode dan lingkungan yang tercatat. PENDING memerlukan pengu
 ## Penerimaan v1.0.0
 
 Build debug dan release unsigned, 19 JVM, 13 instrumentasi pada emulator-5554, dan lint debug 0 error, 25 warning, 1 hint. Lint release 0 error, 24 warning, 1 hint. APK debug berhasil diverifikasi dengan apksigner. Pemilik melaporkan telah menguji perangkat fisik dan tidak menemukan hambatan. Status per skenario fisik tetap belum terverifikasi karena hasil terperinci tidak tersedia. Instalasi signed release tetap PENDING.
+
+
+## Regresi UI v1.1.0
+
+[Phase 8](PHASE_8_REPORT.md) memisahkan hasil build, pengujian emulator dan verifikasi fisik. Pengujian perangkat fisik pemilik sebelumnya mengacu pada baseline v1.0.0.
