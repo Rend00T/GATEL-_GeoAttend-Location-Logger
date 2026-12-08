@@ -1,4 +1,4 @@
-# Demo GATEL
+﻿# Demo GATEL
 
 Untuk demonstrasi hardware gunakan [checklist ponsel](PHYSICAL_DEVICE_TESTING.md). Siapkan dua akun uji, titik presensi yang dikonfirmasi, dan jaringan dengan tile OSM. Demonstrasikan masuk, izin dan sensor, GPS, foto check-in, pelacakan dan CRUD, foto checkout, riwayat, serta ekspor.
 

@@ -2,6 +2,38 @@ plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.plugin.compose' version '2.2.10'
 }
+def debugHost = providers.gradleProperty("gatelDebugLanHost").orElse("").get()
+if (debugHost && (!(debugHost ==~ /(?:10\.|192\.168\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)[0-9.]+/)
+        || debugHost.split("\\.").length != 4 || debugHost.split("\\.").any { !it.isInteger() || it.toInteger() > 255 })) {
+    throw new GradleException("gatelDebugLanHost must be a private IPv4 address")
+}
+def apiFor = { String key, String fallback ->
+    def value = providers.gradleProperty(key).orElse(fallback).get()
+    if (!(value ==~ /[A-Za-z0-9:\/._-]*/)) throw new GradleException("Invalid GATEL API URL")
+    '"' + value + '"'
+}
+abstract class GenerateGatelNetwork extends DefaultTask {
+    @Input abstract Property<String> getLanHost()
+    @OutputDirectory abstract DirectoryProperty getResourceDirectory()
+    @TaskAction void generate() {
+        def host = lanHost.get()
+        def file = resourceDirectory.get().file("xml/gatel_network.xml").asFile
+        file.parentFile.mkdirs()
+        file.text = """<network-security-config>
+    <base-config cleartextTrafficPermitted="false"/>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain>10.0.2.2</domain>
+        <domain>127.0.0.1</domain>
+        <domain>localhost</domain>
+        ${host ? "<domain>" + host + "</domain>" : ""}
+    </domain-config>
+</network-security-config>"""
+    }
+}
+def debugNetworkResources = tasks.register("generateGatelDebugNetwork",GenerateGatelNetwork) {
+    lanHost.set(debugHost)
+    resourceDirectory.set(layout.buildDirectory.dir("generated/gatel/debugNetwork"))
+}
 android {
     namespace 'com.gatel.app'
     compileSdk {
@@ -12,8 +44,18 @@ android {
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
         minSdk 24
         targetSdk 35
-        versionCode 3
-        versionName '1.1.0'
+        versionCode 4
+        versionName '2.0.0-rc.1'
+        buildConfigField 'String', 'GATEL_API_URL', apiFor("gatelReleaseApiUrl", "")
+        buildConfigField 'String', 'GATEL_DEBUG_HOST', '""'
+        buildConfigField 'boolean', 'GATEL_LEGACY_DEMO', 'false'
+    }
+    buildTypes {
+        debug {
+            buildConfigField 'String', 'GATEL_API_URL', apiFor("gatelDebugApiUrl", "http://10.0.2.2:3000/api/v1/")
+            buildConfigField 'String', 'GATEL_DEBUG_HOST', '"' + debugHost + '"'
+            buildConfigField 'boolean', 'GATEL_LEGACY_DEMO', providers.gradleProperty("gatelLegacyDemo").orElse("false").get().toBoolean().toString()
+        }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     buildFeatures {
@@ -22,7 +64,14 @@ android {
         buildConfig true
     }
 }
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.sources.res.addGeneratedSourceDirectory(debugNetworkResources, { it.resourceDirectory })
+    }
+}
 dependencies {
+    implementation 'com.squareup.retrofit2:retrofit:2.11.0'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     def cameraVersion = '1.7.0'
     implementation "androidx.camera:camera-core:${cameraVersion}"
     implementation "androidx.camera:camera-camera2:${cameraVersion}"

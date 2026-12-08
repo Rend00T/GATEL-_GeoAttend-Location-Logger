@@ -1,4 +1,4 @@
-# GATEL database design
+﻿# GATEL database design
 
 SQLiteOpenHelper opens app-private `gatel.db`, schema version 3, with foreign keys enabled. Primary keys are SQLite INTEGER row IDs. Timestamps are epoch milliseconds. UI and CSV timestamps use Asia/Jakarta.
 

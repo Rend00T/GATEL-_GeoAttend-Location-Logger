@@ -1,4 +1,4 @@
-# Handover presentasi GATEL
+﻿# Handover presentasi GATEL
 
 **GATEL · GeoAttend & Location Logger v1.0.0** merupakan proyek akhir Pemrograman Mobile. Isi nama anggota, kelas dan dosen dari data resmi.
 

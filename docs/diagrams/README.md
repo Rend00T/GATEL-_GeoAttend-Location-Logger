@@ -1,4 +1,4 @@
-# Diagram GATEL
+﻿# Diagram GATEL
 
 - [ERD SQLite v3](ERD.mmd)
 - [Arsitektur](SYSTEM_ARCHITECTURE.mmd)

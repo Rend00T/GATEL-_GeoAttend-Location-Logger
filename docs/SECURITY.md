@@ -1,4 +1,4 @@
-# Local security and privacy
+﻿# Local security and privacy
 
 Registration creates only worker accounts. Passwords retain their exact UTF-8 input, use a random 16-byte salt and PBKDF2-HMAC-SHA256 with 600,000 iterations, and are stored as a 32-byte derived value plus its parameters. The implementation uses the platform HMAC primitive for API 24 compatibility; a standard known-vector test verifies the derivation. Verification compares bytes with MessageDigest.isEqual. Invalid logins wait at least one second before another attempt in the same process.
 

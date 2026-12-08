@@ -1,4 +1,4 @@
-# Pengujian ponsel Android GATEL
+﻿# Pengujian ponsel Android GATEL
 
 Status seluruh uji di bawah **PENDING**. Gunakan ponsel Android API 24+ dan akun uji. Gunakan foto sendiri dengan persetujuan untuk pengujian. Simpan bukti pribadi di perangkat.
 

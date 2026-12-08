@@ -1,4 +1,4 @@
-# Tanya jawab teknis GATEL
+﻿# Tanya jawab teknis GATEL
 
 | Pertanyaan | Jawaban |
 | --- | --- |

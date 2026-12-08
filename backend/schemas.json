@@ -1,0 +1,1046 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Register": {
+      "type": "object",
+      "properties": {
+        "identifier": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 256
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        }
+      },
+      "required": [
+        "identifier",
+        "password",
+        "name",
+        "email"
+      ]
+    },
+    "Login": {
+      "type": "object",
+      "properties": {
+        "identifier": {
+          "type": "string"
+        },
+        "password": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "identifier",
+        "password"
+      ]
+    },
+    "Refresh": {
+      "type": "object",
+      "properties": {
+        "refreshToken": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "refreshToken"
+      ]
+    },
+    "Profile": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        }
+      },
+      "required": [
+        "name",
+        "email"
+      ]
+    },
+    "Coordinates": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude"
+      ]
+    },
+    "Site": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "name": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "radius": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 500
+        },
+        "arrival": {
+          "type": "string"
+        },
+        "departure": {
+          "type": "string"
+        },
+        "tolerance": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "name",
+        "address",
+        "radius",
+        "arrival",
+        "departure",
+        "tolerance"
+      ]
+    },
+    "SitePatch": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "name": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "radius": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 500
+        },
+        "arrival": {
+          "type": "string"
+        },
+        "departure": {
+          "type": "string"
+        },
+        "tolerance": {
+          "type": "integer"
+        }
+      },
+      "required": []
+    },
+    "SiteStatus": {
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "active"
+      ]
+    },
+    "Tracking": {
+      "type": "object",
+      "properties": {
+        "interval": {
+          "enum": [
+            5,
+            10,
+            30
+          ]
+        }
+      },
+      "required": []
+    },
+    "Activity": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "location": {
+          "type": "object",
+          "properties": {
+            "latitude": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "time": {
+              "type": "integer"
+            },
+            "accuracy": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 30
+            },
+            "mock": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "latitude",
+            "longitude",
+            "time",
+            "accuracy",
+            "mock"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "description"
+      ]
+    },
+    "Evidence": {
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sessionId": {
+          "type": "integer"
+        },
+        "locationId": {
+          "type": "integer"
+        },
+        "attemptId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "captureId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "requestedAt": {
+          "type": "integer"
+        },
+        "capturedAt": {
+          "type": "integer"
+        },
+        "inferenceAt": {
+          "type": "integer"
+        },
+        "faceCount": {
+          "const": 1
+        },
+        "gpsSource": {
+          "enum": [
+            "REAL",
+            "DEMO"
+          ]
+        },
+        "cameraSource": {
+          "enum": [
+            "REAL",
+            "DEMO"
+          ]
+        },
+        "faceSource": {
+          "enum": [
+            "REAL",
+            "DEMO"
+          ]
+        },
+        "gps": {
+          "type": "object",
+          "properties": {
+            "latitude": {
+              "type": "number",
+              "minimum": -90,
+              "maximum": 90
+            },
+            "longitude": {
+              "type": "number",
+              "minimum": -180,
+              "maximum": 180
+            },
+            "time": {
+              "type": "integer"
+            },
+            "accuracy": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 30
+            },
+            "mock": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "latitude",
+            "longitude",
+            "time",
+            "accuracy",
+            "mock"
+          ]
+        },
+        "sensors": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "source": {
+                "enum": [
+                  "REAL",
+                  "DEMO"
+                ]
+              },
+              "recordedAt": {
+                "type": "integer"
+              },
+              "accuracy": {
+                "type": "integer"
+              },
+              "x": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "y": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "z": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "scalar": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "type",
+              "state",
+              "source",
+              "recordedAt",
+              "accuracy",
+              "x",
+              "y",
+              "z",
+              "scalar"
+            ]
+          }
+        }
+      },
+      "required": [
+        "operationId",
+        "locationId",
+        "attemptId",
+        "captureId",
+        "sha256",
+        "requestedAt",
+        "capturedAt",
+        "inferenceAt",
+        "faceCount",
+        "gpsSource",
+        "cameraSource",
+        "faceSource",
+        "gps",
+        "sensors"
+      ]
+    },
+    "Route": {
+      "type": "object",
+      "properties": {
+        "points": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "properties": {
+              "latitude": {
+                "type": "number",
+                "minimum": -90,
+                "maximum": 90
+              },
+              "longitude": {
+                "type": "number",
+                "minimum": -180,
+                "maximum": 180
+              },
+              "time": {
+                "type": "integer"
+              },
+              "accuracy": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 30
+              },
+              "mock": {
+                "type": "boolean"
+              },
+              "pointId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "sequence": {
+                "type": "integer"
+              },
+              "segment": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "latitude",
+              "longitude",
+              "time",
+              "accuracy",
+              "mock",
+              "pointId",
+              "sequence",
+              "segment"
+            ]
+          }
+        }
+      },
+      "required": [
+        "points"
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ]
+        }
+      },
+      "required": [
+        "error"
+      ]
+    },
+    "Actor": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "identifier": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string"
+        },
+        "role": {
+          "enum": [
+            "worker",
+            "admin"
+          ]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "photo": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "identifier",
+        "name",
+        "email",
+        "role",
+        "active",
+        "photo"
+      ]
+    },
+    "Tokens": {
+      "type": "object",
+      "properties": {
+        "accessToken": {
+          "type": "string"
+        },
+        "refreshToken": {
+          "type": "string"
+        },
+        "expiresIn": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "accessToken",
+        "refreshToken",
+        "expiresIn"
+      ]
+    },
+    "LoginResult": {
+      "type": "object",
+      "properties": {
+        "accessToken": {
+          "type": "string"
+        },
+        "refreshToken": {
+          "type": "string"
+        },
+        "expiresIn": {
+          "type": "integer"
+        },
+        "user": {
+          "$ref": "#/$defs/Actor"
+        }
+      },
+      "required": [
+        "accessToken",
+        "refreshToken",
+        "expiresIn",
+        "user"
+      ]
+    },
+    "OperationResult": {
+      "type": "object",
+      "properties": {
+        "attendanceId": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "attendanceId"
+      ]
+    },
+    "AttendanceResult": {
+      "type": "object",
+      "properties": {
+        "attendanceId": {
+          "type": "integer"
+        },
+        "replayed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "attendanceId",
+        "replayed"
+      ]
+    },
+    "SiteResult": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number",
+          "minimum": -90,
+          "maximum": 90
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "name": {
+          "type": "string"
+        },
+        "address": {
+          "type": "string"
+        },
+        "radius": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 500
+        },
+        "arrival": {
+          "type": "string"
+        },
+        "departure": {
+          "type": "string"
+        },
+        "tolerance": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "confirmed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "name",
+        "address",
+        "radius",
+        "arrival",
+        "departure",
+        "tolerance",
+        "id",
+        "active",
+        "confirmed"
+      ]
+    },
+    "Attendance": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "userId": {
+          "type": "integer"
+        },
+        "locationId": {
+          "type": "integer"
+        },
+        "identifier": {
+          "type": "string"
+        },
+        "worker": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "radius": {
+          "type": "integer"
+        },
+        "schedule": {
+          "type": "string"
+        },
+        "start": {
+          "type": "integer"
+        },
+        "end": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "punctuality": {
+          "type": "string"
+        },
+        "duration": {
+          "type": "integer"
+        },
+        "tracking": {
+          "type": "string"
+        },
+        "trackingStart": {
+          "type": "integer"
+        },
+        "tracked": {
+          "type": "integer"
+        },
+        "interval": {
+          "type": "integer"
+        },
+        "points": {
+          "type": "integer"
+        },
+        "distance": {
+          "type": "number"
+        },
+        "source": {
+          "type": "string"
+        },
+        "trackingSource": {
+          "type": "string"
+        },
+        "segment": {
+          "type": "integer"
+        },
+        "trackingElapsed": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "locationId",
+        "identifier",
+        "worker",
+        "location",
+        "latitude",
+        "longitude",
+        "radius",
+        "schedule",
+        "start",
+        "end",
+        "status",
+        "punctuality",
+        "duration",
+        "tracking",
+        "trackingStart",
+        "tracked",
+        "interval",
+        "points",
+        "distance",
+        "source",
+        "trackingSource",
+        "segment",
+        "trackingElapsed"
+      ]
+    },
+    "ActivityResult": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "attendanceId": {
+          "type": "integer"
+        },
+        "title": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "photo": {
+          "type": "string"
+        },
+        "location": {
+          "type": "string"
+        },
+        "created": {
+          "type": "integer"
+        },
+        "latitude": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "longitude": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "locationTime": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "attendanceId",
+        "title",
+        "category",
+        "description",
+        "photo",
+        "location",
+        "created",
+        "latitude",
+        "longitude",
+        "locationTime",
+        "updatedAt"
+      ]
+    },
+    "EvidenceResult": {
+      "type": "object",
+      "properties": {
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "gpsSource": {
+                "type": "string"
+              },
+              "cameraSource": {
+                "type": "string"
+              },
+              "faceSource": {
+                "type": "string"
+              },
+              "photoId": {
+                "type": "string"
+              },
+              "photoCapturedAt": {
+                "type": "integer"
+              },
+              "faceCount": {
+                "type": "integer"
+              },
+              "valid": {
+                "type": "boolean"
+              },
+              "latitude": {
+                "type": "number"
+              },
+              "longitude": {
+                "type": "number"
+              },
+              "distance": {
+                "type": "number"
+              },
+              "accuracy": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "type",
+              "gpsSource",
+              "cameraSource",
+              "faceSource",
+              "photoId",
+              "photoCapturedAt",
+              "faceCount",
+              "valid",
+              "latitude",
+              "longitude",
+              "distance",
+              "accuracy"
+            ]
+          }
+        },
+        "sensors": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "evidenceType": {
+                "type": "string"
+              },
+              "snapshot": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "evidenceType",
+              "snapshot"
+            ]
+          }
+        }
+      },
+      "required": [
+        "evidence",
+        "sensors"
+      ]
+    },
+    "RoutePoint": {
+      "type": "object",
+      "properties": {
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "time": {
+          "type": "integer"
+        },
+        "elapsedNanos": {
+          "type": "integer"
+        },
+        "segment": {
+          "type": "integer"
+        },
+        "pointId": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "latitude",
+        "longitude",
+        "accuracy",
+        "time",
+        "elapsedNanos",
+        "segment",
+        "pointId",
+        "sequence"
+      ]
+    },
+    "RouteResult": {
+      "type": "object",
+      "properties": {
+        "accepted": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "duplicates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rejected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "accepted",
+        "duplicates",
+        "rejected"
+      ]
+    },
+    "ReportSummary": {
+      "type": "object",
+      "properties": {
+        "counts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string"
+              },
+              "_count": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "status",
+              "_count"
+            ]
+          }
+        },
+        "workerCount": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "counts",
+        "workerCount"
+      ]
+    },
+    "Worker": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "identifier": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "identifier",
+        "name",
+        "active"
+      ]
+    },
+    "Readiness": {
+      "type": "object",
+      "properties": {
+        "ok": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "ok"
+      ]
+    }
+  }
+}

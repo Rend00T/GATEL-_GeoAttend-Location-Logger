@@ -1,4 +1,4 @@
-# Deteksi wajah di perangkat
+﻿# Deteksi wajah di perangkat
 
 Dependensi bundled com.google.mlkit:face-detection:16.1.7 menyertakan model dengan aplikasi. Inferensi menggunakan InputImage dari representasi JPEG privat yang telah dinormalisasi orientasinya dan dibatasi ukuran decodenya. SHA-256 mengikat hasil ke byte gambar yang dipertahankan. Detector ditutup setelah operasi selesai.
 
@@ -8,3 +8,4 @@ Tes Android menjalankan detector bundled menggunakan gambar solid, potret tungga
 
 - [ML Kit Face Detection Android](https://developers.google.com/ml-kit/vision/face-detection/android)
 - [Sumber dan atribusi fixture NASA](https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.astronaut)
+

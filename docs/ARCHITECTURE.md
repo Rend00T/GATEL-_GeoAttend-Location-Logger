@@ -1,4 +1,4 @@
-# GATEL Phase 2 architecture
+﻿# GATEL Phase 2 architecture
 
 AuthActivity and MainActivity continue to use GatelActivity and ContentFragment. Routes remain string IDs from A01 through I06. The layout, role-specific navigation, ListView/ArrayAdapter and Compose sensor chart are retained.
 

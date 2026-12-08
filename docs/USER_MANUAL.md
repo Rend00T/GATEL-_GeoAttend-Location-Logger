@@ -1,4 +1,4 @@
-# Manual pengguna GATEL
+﻿# Manual pengguna GATEL
 
 Pasang APK demo pada Android API 24+. Gunakan perangkat uji lain jika tanda tangan instalasi lama berbeda. Akun debug ada di README. Pada release yang telah ditandatangani, custodian menyiapkan admin di instalasi baru yang memenuhi syarat.
 
@@ -20,3 +20,4 @@ Jika izin ditolak permanen, pulihkan di Pengaturan Android. Jika tile kosong, pe
 ## Langkah v1.1.0
 
 Pada Beranda, tekan Check-in, pilih lokasi bila diminta, tunggu validasi GPS, lalu lanjutkan langsung ke kamera. Kesiapan perangkat adalah rincian opsional. Setelah memulai presensi, buka Aktivitas untuk perjalanan atau catatan pekerjaan. Check-out memerlukan satu konfirmasi sebelum GPS dan foto baru. Buka Profil untuk diagnostik dan pengaturan demonstrasi pada APK debug.
+

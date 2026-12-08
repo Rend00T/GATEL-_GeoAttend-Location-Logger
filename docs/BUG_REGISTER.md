@@ -1,4 +1,4 @@
-# Register temuan GATEL
+﻿# Register temuan GATEL
 
 | ID | Prioritas | Reproduksi dan hasil sebelumnya | Penyebab | Perbaikan dan verifikasi | Status |
 | --- | --- | --- | --- | --- | --- |

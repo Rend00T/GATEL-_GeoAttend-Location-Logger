@@ -1,4 +1,4 @@
-# Integrasi kamera
+﻿# Integrasi kamera
 
 CameraX 1.7.0 menggunakan camera-core, camera-camera2, camera-lifecycle dan camera-view. C04 meminta CAMERA melalui Activity Result API. C03 tetap terbuka pada perangkat tanpa sensor opsional. Penolakan izin memberikan tindakan untuk mencoba lagi atau membuka pengaturan aplikasi.
 
@@ -9,3 +9,4 @@ Status internal mengikuti IDLE → INITIALIZING → READY → CAPTURING → ANAL
 ImageCapture menulis JPEG privat. Normalisasi, decoding terbatas, hashing dan ML Kit berjalan asinkron. Kegagalan kamera, storage, gambar dan inferensi dapat dipulihkan dengan mencoba lagi. C05 memperlihatkan hasil deteksi aktual. Staging dibersihkan bila bukti ditinggalkan.
 
 [Catatan rilis CameraX](https://developer.android.com/jetpack/androidx/releases/camera)
+

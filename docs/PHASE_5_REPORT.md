@@ -1,4 +1,4 @@
-# Laporan Phase 5 GATEL
+﻿# Laporan Phase 5 GATEL
 
 ## Implementasi
 
@@ -50,3 +50,4 @@ Tidak ada perangkat fisik tersambung. Checklist perangkat untuk Phase 6:
 - [Penolakan nol wajah](screenshots/phase5-no-face.png)
 
 Arsip review menyertakan kode, konfigurasi build, pengujian dan dokumentasi. Foto pengguna, APK, cache, basis data perangkat dan konfigurasi lokal ada di luar arsip.
+

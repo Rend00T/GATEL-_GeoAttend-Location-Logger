@@ -107,7 +107,7 @@ public final class PrivatePhotoEvidenceTest {
                 face.requestedAt,null,0,face,java.util.Collections.emptyList());
     }
 
-    private static FaceEvidence fixture(AttendancePhotoStore photos,long user,long site,long attendance,
+    static FaceEvidence fixture(AttendancePhotoStore photos,long user,long site,long attendance,
                                         String attempt,int people) throws Exception {
         String id=AttendancePhotoStore.id();
         File raw=photos.raw(id);

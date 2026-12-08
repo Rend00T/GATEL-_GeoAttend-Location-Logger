@@ -1,4 +1,4 @@
-# Laporan akhir GATEL v1.0.0
+﻿# Laporan akhir GATEL v1.0.0
 
 ## Hasil akhir
 

@@ -123,9 +123,11 @@ public final class AttendancePhotoStore {
     }
 
     public void sweep(Set<String> referenced,long now) {
-        sweep(staging,java.util.Collections.emptySet(),now);
+        sweepStaging(now);
         sweep(committed,referenced,now);
     }
+
+    public void sweepStaging(long now) {sweep(staging,java.util.Collections.emptySet(),now);}
 
     private static void sweep(File directory,Set<String> keep,long now) {
         File[] files=directory.listFiles();

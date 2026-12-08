@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/client"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  WORKER
+  ADMIN
+}
+
+model User {
+  id Int @id @default(autoincrement())
+  identifier String @unique
+  name String
+  email String
+  passwordHash String
+  role Role @default(WORKER)
+  active Boolean @default(true)
+  profileMediaId String? @unique
+  profileMedia Media? @relation(fields: [profileMediaId], references: [id])
+  createdAt DateTime @default(now())
+  sessions RefreshSession[]
+  attendances Attendance[]
+}
+
+model RefreshSession {
+  id String @id @default(uuid())
+  family String
+  userId Int
+  user User @relation(fields: [userId], references: [id])
+  digest String @unique
+  expiresAt DateTime
+  retiredAt DateTime?
+  revokedAt DateTime?
+  @@index([family])
+}
+
+model Bootstrap {
+  id Int @id
+  createdAt DateTime @default(now())
+}
+
+model Location {
+  id Int @id @default(autoincrement())
+  name String
+  address String
+  latitude Float
+  longitude Float
+  radius Int
+  arrival String
+  departure String
+  tolerance Int
+  active Boolean @default(true)
+  confirmed Boolean @default(false)
+  confirmedAt DateTime?
+  confirmedBy Int?
+  attendances Attendance[]
+}
+
+model Attendance {
+  id Int @id @default(autoincrement())
+  userId Int
+  user User @relation(fields: [userId], references: [id])
+  locationId Int
+  site Location @relation(fields: [locationId], references: [id])
+  location String
+  latitude Float
+  longitude Float
+  radius Int
+  schedule String
+  start DateTime @default(now())
+  end DateTime?
+  status String @default("IN_PROGRESS")
+  punctuality String
+  source String
+  tracking String @default("stopped")
+  trackingStart DateTime?
+  tracked Int @default(0)
+  segment Int @default(0)
+  interval Int @default(5)
+  points Int @default(0)
+  distance Float @default(0)
+  evidence AttendanceEvidence[]
+  activities Activity[]
+  route LocationLog[]
+  @@index([userId, start])
+}
+
+model AttendanceEvidence {
+  id Int @id @default(autoincrement())
+  attendanceId Int
+  attendance Attendance @relation(fields: [attendanceId], references: [id])
+  type String
+  attemptId String @unique
+  captureId String @unique
+  gpsSource String
+  cameraSource String
+  faceSource String
+  latitude Float
+  longitude Float
+  accuracy Float
+  gpsMeasuredAt DateTime
+  distance Float
+  faceCount Int
+  photoCapturedAt DateTime
+  inferenceAt DateTime
+  mediaId String @unique
+  media Media @relation(fields: [mediaId], references: [id])
+  sensors SensorSnapshot[]
+  @@unique([attendanceId, type])
+}
+
+model Media {
+  id String @id
+  digest String
+  size Int
+  createdAt DateTime @default(now())
+  evidence AttendanceEvidence?
+  activity Activity?
+  profile User?
+}
+
+model SensorSnapshot {
+  id Int @id @default(autoincrement())
+  evidenceId Int
+  evidence AttendanceEvidence @relation(fields: [evidenceId], references: [id])
+  type String
+  state String
+  x Float?
+  y Float?
+  z Float?
+  scalar Float?
+  recordedAt DateTime
+  source String
+  accuracy Int
+  @@unique([evidenceId, type])
+}
+
+model Activity {
+  id Int @id @default(autoincrement())
+  attendanceId Int
+  attendance Attendance @relation(fields: [attendanceId], references: [id])
+  title String
+  category String
+  description String
+  latitude Float?
+  longitude Float?
+  locationTime DateTime?
+  mediaId String? @unique
+  media Media? @relation(fields: [mediaId], references: [id])
+  created DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+model LocationLog {
+  id Int @id @default(autoincrement())
+  attendanceId Int
+  attendance Attendance @relation(fields: [attendanceId], references: [id])
+  pointId String
+  segment Int
+  sequence Int
+  latitude Float
+  longitude Float
+  accuracy Float
+  time DateTime
+  @@unique([attendanceId, pointId])
+  @@unique([attendanceId, segment, sequence])
+}
+
+model Operation {
+  userId Int
+  operationId String
+  action String
+  fingerprint String
+  attendanceId Int?
+  @@id([userId, operationId])
+}
+

@@ -1,4 +1,4 @@
-# Indeks aset presentasi
+﻿# Indeks aset presentasi
 
 Aset di bawah berasal dari aplikasi GATEL pada emulator, termasuk beberapa build terdahulu. Label demo, tile tanpa jaringan, dan masukan emulator dipertahankan. Penyajian hasil hardware memakai laporan pemilik secara terpisah. Referensi rancangan tersedia di [Figma GATEL](https://www.figma.com/design/kYKM2gE5SL1ZzWKk51Qv1O).
 

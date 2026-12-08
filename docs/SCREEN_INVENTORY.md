@@ -1,4 +1,4 @@
-# Inventaris layar GATEL
+﻿# Inventaris layar GATEL
 
 
 

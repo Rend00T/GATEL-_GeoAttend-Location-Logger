@@ -1,4 +1,4 @@
-# GATEL project handover
+﻿# GATEL project handover
 
 ## Current implementation
 

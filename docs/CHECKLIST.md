@@ -1,4 +1,4 @@
-# Checklist pelaksanaan
+﻿# Checklist pelaksanaan
 
 - [x] Inspeksi folder proyek dan verifikasi akses tulis Figma.
 - [x] Brand, token desain, 34 keluarga komponen Figma, dan inventaris 51 layar.

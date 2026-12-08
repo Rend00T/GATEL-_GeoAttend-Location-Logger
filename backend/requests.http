@@ -1,0 +1,29 @@
+@base = http://127.0.0.1:3000/api/v1
+@token = REPLACE_WITH_ACCESS_TOKEN
+
+GET {{base}}/health
+
+###
+GET {{base}}/ready
+
+###
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{"identifier":"REPLACE_WITH_FIXTURE_IDENTIFIER","password":"REPLACE_WITH_PASSWORD"}
+
+###
+GET {{base}}/locations
+Authorization: Bearer {{token}}
+
+###
+POST {{base}}/locations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"name":"Titik sintetis","address":"Development fixture","latitude":0,"longitude":0,"radius":100,"arrival":"07:00","departure":"17:00","tolerance":10}
+
+###
+GET {{base}}/reports/attendance.csv
+Authorization: Bearer {{token}}
+

@@ -1,4 +1,4 @@
-# GATEL 1.1.0 · Spesifikasi revisi UI/UX
+﻿# GATEL 1.1.0 · Spesifikasi revisi UI/UX
 
 ## Navigasi
 

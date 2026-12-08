@@ -1,6 +1,6 @@
-# GATEL · GeoAttend & Location Logger
+﻿# GATEL · GeoAttend & Location Logger
 
-GATEL v1.1.0 is an Android Mobile Programming final project in the ITS academic context. Workers record field attendance, routes, and activities on the device. A local administrator configures sites and reviews authorized evidence.
+GATEL Connected v2.0.0-rc.1 is an Android Mobile Programming final project in the ITS academic context. Workers record field attendance, routes, and activities on the device. A local administrator configures sites and reviews authorized evidence.
 
 ![Worker dashboard in the Android emulator](docs/presentation_assets/03-worker-dashboard.png)
 
@@ -21,7 +21,7 @@ Use Android Studio’s JDK, SDK platform 37, and Android 7.0 or newer. Run `grad
 | Worker | worker | demo123 |
 | Local administrator | admin | demo123 |
 
-Release installations use first-device setup when eligible. See the [user manual](docs/USER_MANUAL.md) and [release guide](docs/RELEASE_GUIDE.md).
+Connected releases require a configured HTTPS API and a server-provisioned administrator. See the [user manual](docs/USER_MANUAL.md) and [release guide](docs/RELEASE_GUIDE.md).
 
 ## Technology and data
 
@@ -45,3 +45,12 @@ Map data credit belongs to OpenStreetMap contributors. The detector is provided 
 ## Antarmuka v1.1.0
 
 Pekerja memakai Beranda, Aktivitas, Riwayat dan Profil. Diagnostik sensor ada di Profil. Aktivitas menggabungkan perjalanan dan catatan pekerjaan. Baca [spesifikasi revisi](docs/UI_UX_REVISION_SPEC.md) dan [laporan Phase 8](docs/PHASE_8_REPORT.md).
+
+
+## GATEL Connected
+
+The v2.0.0 release candidate connects Android to Express and PostgreSQL. Start with the [backend setup](docs/BACKEND_SETUP.md), [API contract](docs/API_DOCUMENTATION.md), and [Android connection guide](docs/ANDROID_BACKEND_INTEGRATION.md). See the [Phase 9 report](docs/PHASE_9_REPORT.md) for verified results, production restrictions and remaining acceptance tests. The v1.1.0 demo credentials above apply to the explicit local demo build only.
+
+## Branch backup Connected
+
+Branch ini menyimpan GATEL Connected v2.0.0-rc.1 (versionCode 4) dari Phase 9. Statusnya release candidate dengan pengujian perangkat fisik dan penerimaan rilis yang masih terbuka. Peningkatan penyimpanan riwayat grafik sensor di tabel SQLite v4 sensor_history pada main belum digabung ke versi Connected ini. Lihat [laporan Phase 9](docs/PHASE_9_REPORT.md) untuk hasil pengujian dan keterbatasannya.

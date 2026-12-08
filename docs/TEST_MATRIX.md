@@ -1,4 +1,4 @@
-# Matriks pengujian GATEL
+﻿# Matriks pengujian GATEL
 
 PASS berlaku untuk metode dan lingkungan yang tercatat. PENDING memerlukan pengujian terpisah.
 

@@ -78,6 +78,7 @@ public abstract class GatelActivity extends AppCompatActivity {
     private LinearLayout body;
     private static final ExecutorService DATA = Executors.newSingleThreadExecutor();
     private SessionManager store;
+    private com.gatel.app.network.ConnectedOperations connected;
     private SensorController sensors;
     private SensorPolicies.LightThemePolicy lightTheme;
     private boolean sensorForeground;
@@ -137,6 +138,8 @@ public abstract class GatelActivity extends AppCompatActivity {
     private boolean initialAdminAvailable;
     private String role = "";
     private String historyFilter = "Semua";
+    private long reportWorker;
+    private String reportWorkerLabel="";
     private String reportPeriod = "Bulan ini";
     private boolean checkout;
     private boolean monitoring = true;
@@ -178,9 +181,14 @@ public abstract class GatelActivity extends AppCompatActivity {
                         message("Lokasi presisi diperlukan. Periksa izin di Pengaturan Android.");
                     }
                 });
-        auth = new AuthService(this, store);
-        repository = new SQLiteOperations(this, auth);
         photos = new AttendancePhotoStore(this);
+        if (BuildConfig.DEBUG && BuildConfig.GATEL_LEGACY_DEMO) {
+            auth = new AuthService(this,store);
+            repository = new SQLiteOperations(this,auth);
+        } else {
+            connected=new com.gatel.app.network.ConnectedOperations(this,photos);
+            repository=connected;
+        }
         cameraController = new CameraController(this,this,photos);
         cameraPermission=registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
                 granted -> { if (screen.equals("C04") && !isFinishing()) render(); });
@@ -196,6 +204,8 @@ public abstract class GatelActivity extends AppCompatActivity {
             expectedAttendance = state.getLong("expectedAttendance", -1);
             gps = state.getInt("gps");
             face = state.getInt("face"); monitoring = state.getBoolean("monitoring", true); historyFilter = state.getString("filter", "Semua"); reportPeriod = state.getString("period", "Bulan ini");
+            reportWorker=state.getLong("reportWorker");
+            reportWorkerLabel=state.getString("reportWorkerLabel","");
             checkout = state.getBoolean("checkout");
             pendingCsv = state.getString("csv");
             pendingCsvOwner = state.getLong("csvOwner");
@@ -235,6 +245,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         screen = "A01";
         render();
         runData(() -> {
+            if (connected!=null) {connected.reconcilePhotos();return;}
             android.database.sqlite.SQLiteDatabase db = DatabaseHelper.get(this).getWritableDatabase();
             LegacyMigration.run(this, db, store);
             db.beginTransaction();
@@ -250,7 +261,7 @@ public abstract class GatelActivity extends AppCompatActivity {
             else {
                 boolean sameUser = state != null && state.getLong("owner") == snapshot.user().id;
                 String route = sameUser ? restoredScreen : getIntent().getStringExtra("destination");
-                if (!sameUser) { stack.clear(); selected = -1; pendingCsv = null; }
+                if (!sameUser) { stack.clear(); selected = -1; pendingCsv = null; reportWorker=0; reportWorkerLabel=""; }
                 if ("C03".equals(route) || "C04".equals(route) || "C05".equals(route)) route = "C02";
                 if ("C02".equals(route)) resetAttempt(checkout,locationId,expectedAttendance);
                 if (route == null || !allowed(route) || route.equals("A01")) route = home();
@@ -274,7 +285,16 @@ public abstract class GatelActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing()) return;
                 busy = false;
-                if (feedback != null) { message(feedback); return; }
+                if (feedback != null) {
+                    if ("A01".equals(screen) && connected!=null) root("A05");
+                    else if (connected!=null && !role.isEmpty() && !connected.hasSession()) {
+                        position.stop();
+                        resetAttempt(false,-1,-1);
+                        root("A05");
+                    }
+                    message(feedback);
+                    return;
+                }
                 snapshot = result;
                 role = result.user() == null ? "" : result.user().role;
                 success.run();
@@ -326,6 +346,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         state.putLong("owner", snapshot.user() == null ? 0 : snapshot.user().id);
         state.putInt("gps", gps);
         state.putInt("face", face); state.putBoolean("monitoring", monitoring); state.putString("filter", historyFilter); state.putString("period", reportPeriod);
+        state.putLong("reportWorker",reportWorker); state.putString("reportWorkerLabel",reportWorkerLabel);
         state.putBoolean("checkout", checkout);
         state.putString("csv", pendingCsv);
         state.putLong("csvOwner", pendingCsvOwner);
@@ -630,6 +651,8 @@ public abstract class GatelActivity extends AppCompatActivity {
         TextView title = text(screen.matches("B0[1-3]") ? "Beranda" : titles.get(screen), 22, 0xffffffff, true);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         append(ui.header, bar, -2, 0);
+        if (connected!=null && connected.cached() && !role.isEmpty())
+            line("Data terakhir berhasil dimuat sebelumnya.");
         sensorReadings.clear();
         sensorSummary=null; captureGuidance=null; chartFeed=null;
         subscriptions();
@@ -662,6 +685,10 @@ public abstract class GatelActivity extends AppCompatActivity {
                 Attendance open=active();
                 if (open==null) {line("Tidak ada sesi aktif."); break;}
                 card("Akhiri pekerjaan?", "Lokasi dan foto akan diperiksa kembali sebelum presensi diselesaikan.");
+                if (connected!=null) action("Buang titik rute tertunda",false,() ->
+                        confirm("Buang titik yang belum terkirim?","Titik yang tersimpan di server tetap tersedia.",
+                                "Buang titik",() -> runData(() -> connected.discardQueued(open.id()),
+                                        () -> message("Titik tertunda dibuang."))));
                 action("Lanjutkan check-out",true,() -> {
                     if (active()==null || active().id()!=open.id()) return;
                     resetAttempt(true,open.locationId(),open.id());
@@ -697,22 +724,31 @@ public abstract class GatelActivity extends AppCompatActivity {
             case "H04":
                 card("Perekaman lokasi", "Rute dicatat sesuai mode GPS selama pelacakan aktif. Pilih Hentikan pada layar Peta untuk mengakhirinya.");
                 card("Izin kamera", "Kamera diperlukan untuk mengambil bukti presensi saat Anda menekan Ambil selfie.");
-                card("Bukti foto","Foto disimpan privat dan dapat dilihat pemilik serta admin lokal. Deteksi lokal menghitung wajah tanpa menyimpan identitas atau embedding.");
+                card("Bukti foto",connected==null?
+                        "Foto disimpan privat dan dapat dilihat pemilik serta admin lokal.":
+                        "Foto dibagikan secara privat melalui server kepada pemilik dan admin yang berwenang.");
                 card("Batas verifikasi","Deteksi wajah tidak memastikan identitas atau liveness.");
-                card("Status izin", "Lokasi dan kamera tidak diperlukan untuk menjalankan simulasi."); break;
+                if (connected==null) card("Status izin", "Lokasi dan kamera tidak diperlukan untuk menjalankan simulasi.");
+                break;
             case "H05": heading("GATEL"); line("GeoAttend & Location Logger · " + BuildConfig.VERSION_NAME);
                 line("Presensi lapangan, pelacakan rute, dan dokumentasi kegiatan.");
                 line("Aplikasi Android · Proyek Akhir Pemrograman Mobile · Institut Teknologi Sepuluh Nopember"); break;
             case "H06":
-                line("Keluar dari akun demonstrasi di perangkat ini?");
+                line("Keluar dari akun GATEL di perangkat ini?");
                 action("Keluar", true, () -> {
                     position.stop();
                     sensors.clear(); frozenReadings.clear(); frozenCharts.clear(); capturedSensors=Collections.emptyList();
                     boolean pause = active() != null && active().tracking().equals("running");
                     int interval = intervalSeconds();
                     runData(() -> {
-                        if (pause) repository.tracking("paused", interval);
-                        store.logout();
+                        if (connected!=null) {
+                            try { if (pause) repository.tracking("paused",interval); }
+                            catch (IllegalArgumentException unavailable) { }
+                            connected.logout();
+                        } else {
+                            if (pause) repository.tracking("paused",interval);
+                            store.logout();
+                        }
                     }, () -> { pendingCsv = null; resetAttempt(false, -1, -1); root("A05"); });
                 }); break;
             case "I01": admin(); break;
@@ -745,6 +781,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         }
         heading("Selamat datang");
         line("Masuk untuk mencatat kehadiran dan aktivitas lapangan.");
+        if (connected==null) line("Mode demonstrasi lokal. Data terpisah dari server.");
         EditText id = input("NRP / ID pengguna", store.read("remember_id", ""));
         EditText password = input("Kata sandi", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         CheckBox remember = new CheckBox(this);
@@ -755,8 +792,10 @@ public abstract class GatelActivity extends AppCompatActivity {
             String identifier = value(id), secret = password.getText().toString();
             if (!required(id) || secret.isEmpty()) { if (secret.isEmpty()) password.setError("Kata sandi wajib diisi"); return; }
             boolean saveSession = remember.isChecked();
-            runData(() -> auth.login(identifier, secret, saveSession),
-                    () -> root(home()));
+            runData(() -> {
+                if (connected!=null) connected.login(identifier,secret,saveSession);
+                else auth.login(identifier,secret,saveSession);
+            },() -> root(home()));
         });
         link("Daftar akun", "A06");
     }
@@ -799,7 +838,10 @@ public abstract class GatelActivity extends AppCompatActivity {
             if (!secret.equals(confirmation.getText().toString())) { confirmation.setError("Kata sandi berbeda"); return; }
             if (!agree.isChecked()) { message("Centang persetujuan untuk melanjutkan"); return; }
             String identifier = value(id), display = value(name), mail = value(email);
-            runData(() -> auth.register(identifier, display, mail, secret), () -> {
+            runData(() -> {
+                if (connected!=null) connected.register(identifier,display,mail,secret);
+                else auth.register(identifier,display,mail,secret);
+            }, () -> {
                 root("A05"); message("Akun berhasil dibuat");
             });
         });
@@ -807,6 +849,7 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private void dashboard() {
+        serverActions();
         heading("Halo, " + snapshot.user().name);
         line(date(System.currentTimeMillis(), "EEEE, d MMMM yyyy"));
         Attendance open=active(), last=completedToday();
@@ -879,7 +922,23 @@ public abstract class GatelActivity extends AppCompatActivity {
         return com.gatel.app.ui.AttendancePresentation.eligibleSites(snapshot.locations(),demoMode());
     }
 
+    private void serverActions() {
+        if (connected==null) return;
+        action("Segarkan data server",false,() -> runData(() -> {},this::render));
+        if (connected.pending()) action("Periksa status pengiriman",false,() ->
+                runData(connected::resolvePending,() -> {render();message("Status presensi sudah diperbarui.");}));
+    }
+
     private void startFlow() {
+        if (connected!=null) {
+            runData(() -> {
+                if (connected.pending()) connected.resolvePending();
+            },this::startValidatedFlow);
+        } else startValidatedFlow();
+    }
+
+    private void startValidatedFlow() {
+        if (active()!=null) {root(home());return;}
         List<AttendanceLocation> sites=eligibleSites();
         if (sites.isEmpty()) { message("Belum ada lokasi presensi yang disiapkan pengelola."); return; }
         if (sites.size()==1) {
@@ -1016,7 +1075,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         });
     }
 
-    private boolean demoMode() { return BuildConfig.DEBUG && store.read("gps_mode","REAL").equals("DEMO"); }
+    private boolean demoMode() { return connected==null && BuildConfig.DEBUG && store.read("gps_mode","REAL").equals("DEMO"); }
     private boolean attemptDemo() {
         Attendance open = active();
         return checkout && open != null ? open.source().equals("DEMO") : demoMode();
@@ -1084,7 +1143,7 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private boolean selfieDemo() {
-        return BuildConfig.DEBUG && "DEMO".equals(store.read("selfie_mode","REAL"));
+        return connected==null && BuildConfig.DEBUG && "DEMO".equals(store.read("selfie_mode","REAL"));
     }
 
     private boolean cameraGranted() {
@@ -1242,6 +1301,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         VerificationAttempt verification = new VerificationAttempt(snapshot.user().id,locationId,expectedAttendance,
                 attemptId,attemptStarted,attemptFix,gps,verifiedFace,capturedSensors);
         long[] saved=new long[1];
+        if (connected!=null) message("Presensi sedang dikirim.");
         runData(() -> saved[0]=repository.confirm(verification),() -> {
             if (finishing) position.stop();
             selected=saved[0]; resetAttempt(false,-1,-1); root(finishing?"C08":"C06");
@@ -1253,6 +1313,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         if (item==null) {line("Presensi tidak tersedia.");return;}
         boolean completed="C08".equals(screen);
         heading(completed?"Presensi selesai":"Presensi dimulai");
+        if (connected!=null) line("Presensi berhasil disimpan di server.");
         card(item.location(),date(completed?item.end():item.start(),"HH.mm")+" WIB");
         if (completed) {
             line(duration(item.duration())+" · "+activitiesFor(item.id()).size()+" aktivitas");
@@ -1361,7 +1422,10 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private String routeMetrics(Attendance item) {
-        long live=SQLiteOperations.liveSeconds(item,System.currentTimeMillis());
+        long now=System.currentTimeMillis();
+        long live=connected==null?SQLiteOperations.liveSeconds(item,now)
+                :"running".equals(item.tracking()) && item.trackingStart()>0
+                ?AttendancePolicy.seconds(item.trackingStart(),now):0;
         boolean real=item.trackingSource().equals("REAL");
         long added=real?0:live/item.interval();
         return duration(item.tracked()+live)+" · "+Math.round(item.distance()+added*7)+" m · "
@@ -1614,7 +1678,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         return "Guncangan sesi ini: "+sensors.shakeCount()+(sensors.lastShakeAt()>0?" · Terakhir "+date(sensors.lastShakeAt(),"HH.mm.ss"):"");
     }
 
-    private boolean sensorDemo() { return BuildConfig.DEBUG && "DEMO".equals(store.read("sensor_mode","REAL")); }
+    private boolean sensorDemo() { return BuildConfig.DEBUG && BuildConfig.GATEL_LEGACY_DEMO && "DEMO".equals(store.read("sensor_mode","REAL")); }
     private boolean shakeEnabled() { return "yes".equals(store.read("shake_refresh","no")); }
     private boolean automaticTheme() { return "Otomatis dari sensor".equals(store.read("theme","Sistem")); }
 
@@ -1799,6 +1863,8 @@ public abstract class GatelActivity extends AppCompatActivity {
                     }).show();
         });
         if (!admin) link("Statistik presensi","G03");
+        if (admin && connected!=null) action(reportWorker==0?"Pekerja · Semua":"Pekerja · "+reportWorkerLabel,
+                false,this::chooseReportWorker);
         link("Ekspor CSV","G04");
         ListView list = new ListView(this);
         list.setDividerHeight(dp(4));
@@ -1834,6 +1900,22 @@ public abstract class GatelActivity extends AppCompatActivity {
 
     private String filterLabel() { return "Filter · "+historyFilter+" · "+reportPeriod; }
 
+    private void chooseReportWorker() {
+        java.util.concurrent.atomic.AtomicReference<List<com.gatel.app.network.ConnectedOperations.Worker>> workers=
+                new java.util.concurrent.atomic.AtomicReference<>();
+        runData(() -> workers.set(connected.workers()),() -> {
+            var rows=workers.get();
+            String[] labels=new String[rows.size()+1];
+            labels[0]="Semua pekerja";
+            for(int i=0;i<rows.size();i++) labels[i+1]=rows.get(i).label();
+            choose("Pekerja",labels,i -> {
+                reportWorker=i==0?0:rows.get(i-1).id();
+                reportWorkerLabel=i==0?"":rows.get(i-1).name();
+                render();
+            });
+        });
+    }
+
     private android.widget.Spinner filterChoices(LinearLayout target,String[] items,String selectedValue) {
         android.widget.Spinner spinner=new android.widget.Spinner(this);
         var adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_dropdown_item,items);
@@ -1853,7 +1935,8 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private boolean included(Attendance item) {
-        return periodIncludes(item.start()) && (historyFilter.equals("Semua")
+        return (!role.equals("admin") || reportWorker==0 || item.userId()==reportWorker)
+                && periodIncludes(item.start()) && (historyFilter.equals("Semua")
                 || historyFilter.equals(statusLabel(item)) || historyFilter.equals(punctualityLabel(item)));
     }
 
@@ -1901,8 +1984,9 @@ public abstract class GatelActivity extends AppCompatActivity {
                 readings=showPhotos?Collections.emptyList():repository.sensorSnapshots(item.id());
                 if (showPhotos) for (AttendanceEvidence entry:evidence) {
                     android.graphics.Bitmap photo=null;
-                    if (entry.photoId()!=null) try {photo=photos.thumbnail(entry.photoId());}
-                    catch (java.io.IOException ignored) { }
+                    if (entry.photoId()!=null) try {
+                        photo=connected==null?photos.thumbnail(entry.photoId()):connected.thumbnail(entry.photoId());
+                    } catch (java.io.IOException | IllegalArgumentException ignored) { }
                     images.add(photo);
                 }
             } catch (RuntimeException rejected) {
@@ -1990,11 +2074,42 @@ public abstract class GatelActivity extends AppCompatActivity {
         action("Batal", false, this::back);
     }
 
+    private String serverReportQuery() {
+        android.net.Uri.Builder query=new android.net.Uri.Builder();
+        String status=switch(historyFilter) {
+            case "Sedang berlangsung" -> "IN_PROGRESS";
+            case "Selesai" -> "COMPLETED";
+            case "Dibatalkan" -> "CANCELLED";
+            default -> "";
+        };
+        String punctuality=switch(historyFilter) {
+            case "Tepat waktu" -> "ON_TIME";
+            case "Terlambat" -> "LATE";
+            default -> "";
+        };
+        if(!status.isEmpty()) query.appendQueryParameter("status",status);
+        if(!punctuality.isEmpty()) query.appendQueryParameter("punctuality",punctuality);
+        if(role.equals("admin") && reportWorker>0) query.appendQueryParameter("workerId",Long.toString(reportWorker));
+        if(!reportPeriod.equals("Semua waktu")) {
+            var calendar=java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Jakarta"));
+            calendar.set(java.util.Calendar.HOUR_OF_DAY,0); calendar.set(java.util.Calendar.MINUTE,0);
+            calendar.set(java.util.Calendar.SECOND,0); calendar.set(java.util.Calendar.MILLISECOND,0);
+            boolean today=reportPeriod.equals("Hari ini");
+            if(!today) calendar.set(java.util.Calendar.DAY_OF_MONTH,1);
+            query.appendQueryParameter("from",Long.toString(calendar.getTimeInMillis()));
+            calendar.add(today?java.util.Calendar.DAY_OF_MONTH:java.util.Calendar.MONTH,1);
+            query.appendQueryParameter("to",Long.toString(calendar.getTimeInMillis()-1));
+        }
+        String value=query.build().getEncodedQuery();
+        return value==null?"":"?"+value;
+    }
+
     private void export() {
         ArrayList<Attendance> rows = new ArrayList<>();
         for (Attendance item : snapshot.attendances()) if (included(item)) rows.add(item);
         String[] prepared = new String[1];
         runData(() -> {
+            if (connected!=null) {prepared[0]=connected.csv(serverReportQuery());return;}
             java.util.Map<Long,String> sensorSources=new java.util.HashMap<>();
             java.util.Map<Long,List<AttendanceEvidence>> evidence=new java.util.HashMap<>();
             for (Attendance item:rows) {
@@ -2045,7 +2160,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         android.net.Uri output = data.getData();
         pendingCsv = null;
         runData(() -> {
-            User user = auth.restore();
+            User user = connected==null?auth.restore():connected.restore();
             if (user == null || user.id != owner) throw new IllegalArgumentException("Sesi ekspor sudah berakhir");
             try (OutputStream stream = getContentResolver().openOutputStream(output)) {
                 if (stream == null) throw new java.io.IOException("Output stream unavailable");
@@ -2067,6 +2182,24 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private void showImage(String uri, String description, int height) {
+        if (connected!=null && AttendancePhotoStore.safeId(uri)) {
+            android.widget.ImageView view=new android.widget.ImageView(this);
+            view.setContentDescription(description);
+            view.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            append(body,view,dp(height),8);
+            long owner=snapshot.user().id;
+            DATA.execute(() -> {
+                try {
+                    var image=connected.thumbnail(uri);
+                    runOnUiThread(() -> {
+                        if (!isDestroyed() && view.isAttachedToWindow() && snapshot.user()!=null
+                                && snapshot.user().id==owner) view.setImageBitmap(image);
+                        else if(image!=null) image.recycle();
+                    });
+                } catch(IllegalArgumentException ignored) { }
+            });
+            return;
+        }
         if (uri.isEmpty()) return;
         android.widget.ImageView image = new android.widget.ImageView(this);
         try { image.setImageURI(android.net.Uri.parse(uri)); }
@@ -2099,6 +2232,7 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private void settings() {
+        if (connected!=null) card("Server GATEL",connected.endpoint().isEmpty()?"Alamat belum dikonfigurasi":connected.endpoint());
         heading("Tampilan");
         String[] themes = {"Terang", "Gelap", "Sistem", "Otomatis dari sensor"};
         action("Tema: " + store.read("theme", "Sistem"), false, () -> choose("Tampilan", themes, i -> {
@@ -2130,7 +2264,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         link("Diagnostik perangkat","F01");
         link("Privasi dan izin","H04");
         action("Pengaturan izin Android",false,this::appLocationSettings);
-        if (BuildConfig.DEBUG) {
+        if (connected==null && BuildConfig.DEBUG) {
             LinearLayout settingsBody=body;
             body=disclosure("Pengaturan demonstrasi");
             String[] modes = {"REAL","DEMO"};
@@ -2177,6 +2311,7 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private void admin() {
+        serverActions();
         int active=0, completed=0, late=0, enabled=0;
         for (Attendance item : snapshot.attendances()) {
             if (item.active()) active++;
@@ -2184,8 +2319,8 @@ public abstract class GatelActivity extends AppCompatActivity {
             if (item.punctuality().equals("LATE")) late++;
         }
         for (AttendanceLocation site : snapshot.locations()) if (site.active()) enabled++;
-        line("Data tersimpan pada perangkat ini.");
-        card("Presensi lokal", snapshot.workerCount()+" pekerja · "+completed+" sesi selesai · "+active+" sesi aktif");
+        line(connected==null?"Data tersimpan pada perangkat ini.":"Data presensi tersimpan pada server GATEL.");
+        card(connected==null?"Presensi lokal":"Presensi terpusat", snapshot.workerCount()+" pekerja · "+completed+" sesi selesai · "+active+" sesi aktif");
         card("Keterlambatan",late+" presensi terlambat");
         card("Lokasi presensi",enabled+" aktif · "+(snapshot.locations().size()-enabled)+" diarsipkan");
         action("Kelola lokasi",true,() -> root("I02")); link("Presensi pekerja","I05");

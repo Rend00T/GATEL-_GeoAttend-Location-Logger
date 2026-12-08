@@ -1,4 +1,4 @@
-# Panduan rilis GATEL
+﻿# Panduan rilis GATEL
 
 Build debug untuk QA. Jalankan gradlew.bat assembleRelease untuk memperoleh app-release-unsigned.apk. Penandatanganan rilis dikelola pemilik proyek menggunakan keystore privat di luar repositori. Gunakan pengaturan Android Studio atau apksigner dari Build Tools, lalu jalankan apksigner verify --verbose pada APK hasil penandatanganan. Verifikasi pembaruan menggunakan identitas penandatangan yang sama. Hindari menyimpan keystore, password maupun riwayat perintah berisi password dalam proyek.
 

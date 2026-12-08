@@ -1,4 +1,4 @@
-# Laporan QA GATEL 6A dan persiapan 6B
+﻿# Laporan QA GATEL 6A dan persiapan 6B
 
 Pekerjaan memprioritaskan penyiapan admin untuk instalasi baru, konsistensi foto dan presensi, kesiapan kamera, dan kesegaran sensor. Aplikasi tetap menggunakan 51 ID layar, tujuh tabel SQLite v3, OpenStreetMap, dan alur izin foreground.
 
@@ -42,3 +42,5 @@ Kamera belakang emulated berhasil menampilkan stream sintetis. Izin diberikan, f
 - [Panduan demo](DEMO_GUIDE.md)
 
 Tidak ada perangkat fisik tersambung pada saat QA. Selesaikan checklist 6B dengan akun uji, lalu kirim hasil yang lolos dan gagal untuk perbaikan terarah pada 6C. Untuk persiapan presentasi Phase 7, dokumentasikan hasil hardware yang terverifikasi, jalankan ulang demo menyeluruh, dan siapkan APK signed setelah temuan kritis tertutup.
+
+
