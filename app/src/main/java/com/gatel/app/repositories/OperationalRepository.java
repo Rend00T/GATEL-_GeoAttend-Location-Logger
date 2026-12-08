@@ -23,6 +23,8 @@ public interface OperationalRepository {
     void reconcilePhotos();
     record HistoricalSensor(String evidenceType, SensorSnapshot snapshot) { }
     List<HistoricalSensor> sensorSnapshots(long attendanceId);
+    void recordSensorHistory(SensorSnapshot sample);
+    List<SensorSnapshot> sensorHistory(long fromInclusive, long toExclusive);
     void recoverTracking();
     void tracking(String next, int interval);
 }

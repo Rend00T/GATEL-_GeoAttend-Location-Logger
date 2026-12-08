@@ -8,6 +8,7 @@ erDiagram
   ATTENDANCES ||--o{ LOCATION_LOGS : records
   ATTENDANCES ||--o{ ATTENDANCE_EVIDENCE : verifies
   ATTENDANCE_EVIDENCE ||--o{ SENSOR_SNAPSHOTS : measures
+  USERS ||--o{ SENSOR_HISTORY : records
   USERS {
     INTEGER id PK
     TEXT identifier UK
@@ -134,4 +135,19 @@ erDiagram
     TEXT availability_status
     TEXT data_source
     INTEGER recorded_at
+  }
+  SENSOR_HISTORY {
+    INTEGER id PK
+    INTEGER user_id FK
+    TEXT sensor_type
+    REAL x
+    REAL y
+    REAL z
+    REAL scalar_value
+    TEXT availability_status
+    TEXT data_source
+    INTEGER recorded_at
+    INTEGER elapsed_nanos
+    INTEGER accuracy
+    INTEGER segment
   }

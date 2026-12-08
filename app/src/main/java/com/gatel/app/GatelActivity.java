@@ -50,6 +50,7 @@ import java.util.List;
 import java.util.Collections;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
@@ -97,6 +98,7 @@ public abstract class GatelActivity extends AppCompatActivity {
     private Type unavailableType;
     private List<SensorSnapshot> capturedSensors=Collections.emptyList();
     private int sensorTicks;
+    private final AtomicBoolean sensorHistoryWarningShown=new AtomicBoolean();
     private final Runnable sensorRefresh=new Runnable() {
         @Override public void run() {
             if (!sensorForeground) return;
@@ -180,6 +182,17 @@ public abstract class GatelActivity extends AppCompatActivity {
                 });
         auth = new AuthService(this, store);
         repository = new SQLiteOperations(this, auth);
+        sensors.onHistorySample(sample -> DATA.execute(() -> {
+            try { repository.recordSensorHistory(sample); }
+            catch (RuntimeException failure) {
+                if (sensorHistoryWarningShown.compareAndSet(false,true)) {
+                    android.util.Log.e("GatelActivity","Could not save sensor history",failure);
+                    runOnUiThread(() -> {
+                        if (!isDestroyed() && !isFinishing()) message("Riwayat sensor tidak dapat disimpan.");
+                    });
+                }
+            }
+        }));
         photos = new AttendancePhotoStore(this);
         cameraController = new CameraController(this,this,photos);
         cameraPermission=registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
@@ -643,7 +656,7 @@ public abstract class GatelActivity extends AppCompatActivity {
                 card("Lokasi", "Memeriksa radius presensi dan merekam perjalanan saat pelacakan aktif.");
                 card("Kamera", "Foto diambil saat Anda menekan tombol, dianalisis di perangkat, dan disimpan privat.");
                 card("Sensor perangkat", "Sensor bawaan dapat dibaca sesuai ketersediaan perangkat. Demo memakai nilai simulasi.");
-                action("Buka Beranda", true, () -> root(home())); break;
+                action("Kembali ke beranda", true, () -> root(home())); break;
             case "B01": case "B02": case "B03": dashboard(); break;
             case "B04": line("Belum ada notifikasi."); break;
             case "C01": selectLocation(); break;
@@ -661,8 +674,8 @@ public abstract class GatelActivity extends AppCompatActivity {
             case "C07":
                 Attendance open=active();
                 if (open==null) {line("Tidak ada sesi aktif."); break;}
-                card("Akhiri pekerjaan?", "Lokasi dan foto akan diperiksa kembali sebelum presensi diselesaikan.");
-                action("Lanjutkan check-out",true,() -> {
+                card("Akhiri sesi presensi?", "Lokasi dan foto akan diperiksa kembali sebelum presensi diselesaikan.");
+                action("Lanjut ke presensi keluar",true,() -> {
                     if (active()==null || active().id()!=open.id()) return;
                     resetAttempt(true,open.locationId(),open.id());
                     go("C02");
@@ -689,8 +702,8 @@ public abstract class GatelActivity extends AppCompatActivity {
                 statistics("Kehadiran mingguan", "YYYY-ww");
                 link("Ekspor laporan", "G04"); break;
             case "G04": exportScreen(); break;
-            case "G05": graphic("grafik"); heading("Presensi akan muncul di sini"); line("Selesaikan check-in dan check-out untuk mencatat kehadiran.");
-                action("Buka Beranda", true, () -> root(home())); break;
+            case "G05": graphic("grafik"); heading("Presensi akan muncul di sini"); line("Mulai dan akhiri presensi untuk mencatat kehadiran.");
+                action("Kembali ke beranda", true, () -> root(home())); break;
             case "H01": profile(); break;
             case "H02": editProfile(); break;
             case "H03": settings(); break;
@@ -726,13 +739,13 @@ public abstract class GatelActivity extends AppCompatActivity {
         if (screen.equals("A02")) {
             heading("GATEL");
             line("Catat kehadiran, perjalanan, dan pekerjaan lapangan dalam satu aplikasi.");
-            action("Lanjut ke masuk",true,this::finishIntro);
+            action("Lanjut ke halaman masuk",true,this::finishIntro);
             link("Cara kerja presensi","A03");
             return;
         }
         line(screen.equals("A03")?"GATEL memeriksa lokasi dan mengambil foto dengan izin Anda."
                 :"Catat perjalanan dan pekerjaan saat sesi presensi aktif.");
-        action("Lanjut ke masuk",true,this::finishIntro);
+        action("Lanjut ke halaman masuk",true,this::finishIntro);
         if (screen.equals("A03")) link("Tentang perjalanan","A04");
     }
 
@@ -803,7 +816,7 @@ public abstract class GatelActivity extends AppCompatActivity {
                 root("A05"); message("Akun berhasil dibuat");
             });
         });
-        action("Kembali ke masuk", false, this::back);
+        action("Kembali ke halaman masuk", false, this::back);
     }
 
     private void dashboard() {
@@ -819,20 +832,20 @@ public abstract class GatelActivity extends AppCompatActivity {
             append(status,text(trackingLabel(open)+" · "+activitiesFor(open.id()).size()+" aktivitas",
                     14,color(R.color.ink),false),-2,4);
             action("Kelola pekerjaan",true,() -> root("E01"));
-            link("Check-out","C07");
+            link("Akhiri presensi","C07");
             showStoredProvenance(open,"CHECK_IN");
         } else if (last!=null) {
             card("Presensi hari ini selesai",last.location()+"\n"+date(last.start(),"HH.mm")+"–"+date(last.end(),"HH.mm")
                     +" · "+duration(last.duration())+" · "+activitiesFor(last.id()).size()+" aktivitas");
             action("Lihat riwayat",true,() -> root("G01"));
-            action("Mulai presensi baru",false,this::startFlow);
+            action("Mulai presensi lagi",false,this::startFlow);
             showStoredProvenance(last,"CHECK_OUT");
         } else {
             List<AttendanceLocation> sites=eligibleSites();
             String guide=sites.isEmpty()?"Belum ada lokasi presensi yang disiapkan pengelola."
                     :sites.size()==1?sites.get(0).name():"Pilih lokasi presensi untuk memulai.";
-            card("Belum check-in",guide);
-            action("Check-in",true,this::startFlow).setEnabled(!sites.isEmpty());
+            card("Belum ada presensi hari ini",guide);
+            action("Mulai presensi",true,this::startFlow).setEnabled(!sites.isEmpty());
         }
         long count=snapshot.activities().stream()
                 .filter(item -> sameAttendanceDay(item.created(),System.currentTimeMillis())).count();
@@ -954,7 +967,12 @@ public abstract class GatelActivity extends AppCompatActivity {
         LinearLayout summary=panel(color(R.color.surface));
         append(summary,status,-2,6);
         append(summary,distance,-2,4);
-        MaterialButton next=action("Lanjutkan selfie",true,() -> {
+        line("Peta lokasi presensi");
+        GatelMap map=osm(coordinate);
+        map.geofence(coordinate,radius);
+        map.marker(coordinate,name);
+        if (lastFix!=null) validationMarker=map.marker(new GeoPoint(lastFix.latitude(),lastFix.longitude()),"Lokasi perangkat");
+        MaterialButton next=action("Lanjutkan ke selfie",true,() -> {
             if (!demo && !GeofenceValidator.evaluate(lastFix,coordinate.getLatitude(),coordinate.getLongitude(),
                     radius,confirmed,android.os.SystemClock.elapsedRealtimeNanos()).accepted()) {
                 refreshGps(false); return;
@@ -969,22 +987,16 @@ public abstract class GatelActivity extends AppCompatActivity {
             sensors.clear(); shakeHandled=0;
             go("C04");
         });
-        if (demo) action("Skenario GPS demo",false,() -> choose("Kondisi GPS",GPS,i -> {gps=i;render();}));
-        else action("Segarkan lokasi",false,() -> refreshGps(false));
+        if (demo) action("Atur simulasi GPS",false,() -> choose("Kondisi GPS",GPS,i -> {gps=i;render();}));
+        else action("Perbarui lokasi",false,() -> refreshGps(false));
         if (!checkout && eligibleSites().size()>1) action("Ganti lokasi",false,() -> {
             if (!stack.isEmpty() && "C01".equals(stack.get(stack.size()-1))) back();
             else go("C01");
         });
-        if (!checkout) link("Kesiapan perangkat","C03");
+        if (!checkout) link("Periksa kesiapan perangkat","C03");
         LinearLayout details=disclosure("Detail lokasi");
         TextView technical=text("",14,color(R.color.muted),false);
         append(details,technical,-2,4);
-        LinearLayout[] mapHost=new LinearLayout[1];
-        mapHost[0]=disclosure("Lihat peta",() -> {
-            GatelMap map=osm(mapHost[0],coordinate);
-            map.geofence(coordinate,radius); map.marker(coordinate,name);
-            if (lastFix!=null) validationMarker=map.marker(new GeoPoint(lastFix.latitude(),lastFix.longitude()),"Lokasi perangkat");
-        });
         updateLocationStatus=() -> {
             if (demo) {
                 DemoVerification.LocationResult result=DemoVerification.LOCATION.read(radius,gps);
@@ -1106,7 +1118,7 @@ public abstract class GatelActivity extends AppCompatActivity {
             card(FACE[face],"Kamera dan deteksi wajah simulasi");
             compactReadiness();
             action("Ganti kamera",false,view::toggleAppearance);
-            action("Skenario selfie demo",false,() -> choose("Kondisi kamera",FACE,i -> {face=i;render();}));
+            action("Atur simulasi selfie",false,() -> choose("Kondisi kamera",FACE,i -> {face=i;render();}));
             action("Ambil selfie",true,() -> {
                 verifiedFace=FaceEvidence.demo(snapshot.user().id,locationId,expectedAttendance,attemptId,DemoVerification.FACE.read(face));
                 capturedSensors=sensors.capture(attemptStarted);
@@ -1181,7 +1193,7 @@ public abstract class GatelActivity extends AppCompatActivity {
 
     private void preview() {
         FaceEvidence evidence=verifiedFace;
-        if (evidence==null) { line("Bukti foto tidak tersedia."); action("Ambil ulang",true,this::back); return; }
+        if (evidence==null) { line("Bukti foto tidak tersedia."); action("Ambil foto ulang",true,this::back); return; }
         MaterialButton[] confirmPhoto=new MaterialButton[1];
         if ("DEMO".equals(evidence.cameraSource)) {
             graphic("face");
@@ -1218,7 +1230,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         append(reviewDetails,text((evidence.count>=0?"Jumlah wajah "+evidence.count+" · ":"")
                 +date(evidence.capturedAt,"HH.mm.ss")+" · GPS "+(attemptDemo()?"simulasi":"perangkat")
                 +" · Snapshot sensor "+capturedSensors.stream().filter(SensorSnapshot::usable).count()+"/4",14,color(R.color.ink),false),-2,4);
-        action("Ambil ulang",false,this::back);
+        action("Ambil foto ulang",false,this::back);
         confirmPhoto[0]=action("Konfirmasi presensi",true,() -> {
             if (!stillEligible(evidence)) {message("Bukti foto kedaluwarsa. Ambil ulang foto.");return;}
             if (!attemptDemo() && GeofenceValidator.quality(attemptFix,android.os.SystemClock.elapsedRealtimeNanos())
@@ -1257,9 +1269,9 @@ public abstract class GatelActivity extends AppCompatActivity {
         if (completed) {
             line(duration(item.duration())+" · "+activitiesFor(item.id()).size()+" aktivitas");
             action("Lihat riwayat",true,() -> root("G01"));
-            action("Kembali ke Beranda",false,() -> root(home()));
+            action("Kembali ke beranda",false,() -> root(home()));
         } else {
-            action("Kembali ke Beranda",true,() -> root(home()));
+            action("Kembali ke beranda",true,() -> root(home()));
             action("Mulai pelacakan",false,() -> changeTracking("running","D02"));
         }
         showStoredProvenance(item,completed?"CHECK_OUT":"CHECK_IN");
@@ -1276,7 +1288,7 @@ public abstract class GatelActivity extends AppCompatActivity {
                 GeoPoint point=new GeoPoint(site.latitude(),site.longitude());
                 map.geofence(point,site.radius()); map.marker(point,site.name()+" · "+site.radius()+" m");
             }
-            action("Pusatkan lokasi perangkat",false,() -> requestFix(fix -> {
+            action("Tampilkan lokasi saya",false,() -> requestFix(fix -> {
                 GeoPoint p=new GeoPoint(fix.latitude(),fix.longitude()); map.marker(p,"Lokasi perangkat"); map.center(p);
                 message(fix.latitude()+", "+fix.longitude());
             },() -> message("Lokasi perangkat belum tersedia.")));
@@ -1296,9 +1308,9 @@ public abstract class GatelActivity extends AppCompatActivity {
         }
         TextView current=text(sessionText(),17,color(R.color.ink),true);
         current.setTag("session"); live.add(current); append(panel(color(R.color.surface)),current,-2,0);
-        if (target.tracking().equals("running")) action("Jeda",true,() -> changeTracking("paused","D03"));
-        else action(target.tracking().equals("paused")?"Lanjutkan":"Mulai pelacakan",true,() -> changeTracking("running","D02"));
-        action("Hentikan",false,() -> confirm("Hentikan pelacakan?","Ringkasan perjalanan akan disimpan.","Hentikan",
+        if (target.tracking().equals("running")) action("Jeda pelacakan",true,() -> changeTracking("paused","D03"));
+        else action(target.tracking().equals("paused")?"Lanjutkan pelacakan":"Mulai pelacakan",true,() -> changeTracking("running","D02"));
+        action("Hentikan pelacakan",false,() -> confirm("Hentikan pelacakan?","Ringkasan perjalanan akan disimpan.","Hentikan pelacakan",
                 () -> {selected=target.id();changeTracking("stopped","D04");}));
         link("Tambah aktivitas","E02");
     }
@@ -1383,7 +1395,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         if (open == null) return "Belum ada sesi aktif";
         if (screen.startsWith("D")) return (open.tracking().equals("running") ? "Pelacakan aktif"
                 : open.tracking().equals("paused") ? "Pelacakan dijeda" : "Pelacakan berhenti") + "\n" + routeMetrics(open);
-        return "Check-in " + date(open.start(), "HH.mm") + " · "
+        return "Presensi masuk " + date(open.start(), "HH.mm") + " · "
                 + duration(AttendancePolicy.seconds(open.start(), System.currentTimeMillis()));
     }
 
@@ -1400,7 +1412,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         heading("Perjalanan");
         if (open==null) {
             line("Mulai presensi untuk merekam perjalanan dan menambah aktivitas.");
-            action("Check-in",true,this::startFlow);
+            action("Mulai presensi",true,this::startFlow);
         } else {
             LinearLayout journey=panel(color(R.color.surface));
             append(journey,text(trackingLabel(open),17,color(R.color.ink),true),-2,4);
@@ -1414,9 +1426,9 @@ public abstract class GatelActivity extends AppCompatActivity {
                     () -> changeTracking("running","E01"));
             if (!"stopped".equals(open.tracking()))
                 action("Hentikan pelacakan",false,() -> confirm("Hentikan pelacakan?","Titik yang sudah tercatat tetap tersimpan.",
-                        "Hentikan",() -> changeTracking("stopped","E01")));
+                        "Hentikan pelacakan",() -> changeTracking("stopped","E01")));
         }
-        link("Lihat peta","D01");
+        link("Lihat peta perjalanan","D01");
         heading("Catatan pekerjaan");
         if (open!=null) {
             action("Tambah aktivitas",true,() -> {selected=-1; go("E02");});
@@ -1493,7 +1505,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         LocationFix[] activityFix = new LocationFix[1];
         TextView locationStatus = text("Koordinat kegiatan belum tersedia",14,color(R.color.muted),false);
         append(body,locationStatus,-2,8);
-        if (!editing) action("Ambil lokasi kegiatan",false,() -> requestFix(fix -> {
+        if (!editing) action("Gunakan lokasi saat ini",false,() -> requestFix(fix -> {
             if (GeofenceValidator.quality(fix,android.os.SystemClock.elapsedRealtimeNanos()) != GeofenceValidator.Status.INSIDE) {
                 activityFix[0]=null; locationStatus.setText("Lokasi belum memenuhi akurasi"); return;
             }
@@ -1650,7 +1662,7 @@ public abstract class GatelActivity extends AppCompatActivity {
                 || snapshot.user()==null || snapshot.user().id!=owner || updateLocationStatus==null) return;
         gpsRequestedAt=0;
         lastFix=fix;
-        locationMessage=fix==null?(fineLocation()?"Lokasi belum tersedia. Coba segarkan lokasi.":"Aktifkan izin lokasi presisi."):"";
+        locationMessage=fix==null?(fineLocation()?"Lokasi belum tersedia. Coba perbarui lokasi.":"Aktifkan izin lokasi presisi."):"";
         if (fix!=null && operationalMap!=null) {
             GeoPoint point=new GeoPoint(fix.latitude(),fix.longitude());
             if (validationMarker==null) validationMarker=operationalMap.marker(point,"Lokasi perangkat");
@@ -1711,7 +1723,7 @@ public abstract class GatelActivity extends AppCompatActivity {
             SensorSnapshot sample=row.snapshot();
             if (!last.equals(row.evidenceType())) {
                 last=row.evidenceType();
-                append(target,text(last.equals("CHECK_IN")?"Sensor check-in":"Sensor check-out",15,color(R.color.ink),true),-2,6);
+                append(target,text(last.equals("CHECK_IN")?"Sensor presensi masuk":"Sensor presensi keluar",15,color(R.color.ink),true),-2,6);
             }
             String value=sample.type()==Type.PROXIMITY && sample.usable()
                     ? "Pembacaan API "+sample.scalar()+" cm" : measurement(sample);
@@ -1768,7 +1780,7 @@ public abstract class GatelActivity extends AppCompatActivity {
             line("Guncangan berulang dapat memperbarui GPS dari layar validasi jika gestur diaktifkan.");
         } else if (type==Type.LIGHT) {
             line(automaticTheme()?"Tema otomatis aktif, mengikuti cahaya sekitar jika tersedia.":"Tema otomatis tidak dipilih.");
-            if (sensorDemo()) action("Skenario cahaya demo",false,() -> choose("Intensitas simulasi",
+            if (sensorDemo()) action("Atur simulasi cahaya",false,() -> choose("Intensitas simulasi",
                     new String[]{"Normal","Gelap","Terang","Tidak tersedia"},i -> {
                         store.write("light_scenario",new String[]{"Normal","Gelap","Terang","Tidak tersedia"}[i]); render();
                     }));
@@ -1921,7 +1933,7 @@ public abstract class GatelActivity extends AppCompatActivity {
                 if (evidence.isEmpty()) append(target,text("Belum ada bukti tersimpan.",14,color(R.color.muted),false),-2,4);
                 for (int i=0;i<evidence.size();i++) {
                     AttendanceEvidence entry=evidence.get(i);
-                    String phase="CHECK_IN".equals(entry.type())?"Check-in":"Check-out";
+                    String phase="CHECK_IN".equals(entry.type())?"Presensi masuk":"Presensi keluar";
                     append(target,text(phase,17,color(R.color.ink),true),-2,6);
                     if (!showPhotos) {
                         append(target,text(provenance(entry)+" · "+entry.faceCount()+" wajah · "
@@ -1985,7 +1997,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         action("Periode: " + reportPeriod, false, () -> choose("Rentang tanggal",
                 new String[]{"Hari ini", "Bulan ini", "Semua waktu"},
                 i -> { reportPeriod = new String[]{"Hari ini", "Bulan ini", "Semua waktu"}[i]; render(); }));
-        action("Simpan CSV", true, () -> confirm("Ekspor catatan presensi?", "Pilih folder untuk menyimpan file CSV.",
+        action("Ekspor CSV", true, () -> confirm("Ekspor catatan presensi?", "Pilih folder untuk menyimpan file CSV.",
                 "Ekspor", this::export));
         action("Batal", false, this::back);
     }
@@ -2036,7 +2048,7 @@ public abstract class GatelActivity extends AppCompatActivity {
             if (request == 91) selectedActivityImage = uri.toString();
             else selectedProfileImage = uri.toString();
             MaterialButton picker = body.findViewWithTag("photo_picker");
-            if (picker != null) picker.setText("Ganti foto terpilih");
+            if (picker != null) picker.setText("Ganti foto");
             return;
         }
         if (request != 90 || pendingCsv == null || pendingCsvOwner == 0) return;
@@ -2057,7 +2069,7 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private void imagePicker(String selectedUri, int request) {
-        MaterialButton button = action(selectedUri.isEmpty() ? "Pilih foto" : "Ganti foto terpilih", false, () -> {
+        MaterialButton button = action(selectedUri.isEmpty() ? "Pilih foto" : "Ganti foto", false, () -> {
             Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*")
                     .addCategory(Intent.CATEGORY_OPENABLE);
             try { startActivityForResult(picker, request); }
@@ -2227,8 +2239,8 @@ public abstract class GatelActivity extends AppCompatActivity {
             selectPoint.accept(point); map.center(point);
         },() -> message("Lokasi perangkat belum tersedia.")));
         append(body,coordinatesConfirmed,-2,8);
-        EditText arrival=input("Jadwal check-in",edit?item.arrival():"07:30");
-        EditText departure=input("Jadwal check-out",edit?item.departure():"17:00");
+        EditText arrival=input("Jadwal masuk",edit?item.arrival():"07:30");
+        EditText departure=input("Jadwal pulang",edit?item.departure():"17:00");
         EditText tolerance=input("Toleransi terlambat (menit)",edit?Integer.toString(item.tolerance()):"10",InputType.TYPE_CLASS_NUMBER);
         android.widget.SeekBar radius = new android.widget.SeekBar(this);
         radius.setMax(480); radius.setProgress(edit?item.radius()-20:80);

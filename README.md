@@ -25,7 +25,7 @@ Release installations use first-device setup when eligible. See the [user manual
 
 ## Technology and data
 
-Java 17, Kotlin, XML, ViewBinding, Material Components, and Compose serve the UI. GatelActivity coordinates authentication, hardware and repository boundaries. SQLiteOpenHelper manages seven tables at schema v3. Accounts use salted PBKDF2 hashes. Attendance retains site snapshots and independent evidence provenance. See the [architecture](docs/diagrams/SYSTEM_ARCHITECTURE.mmd), [ERD](docs/diagrams/ERD.mmd), and [database notes](docs/DATABASE_DESIGN.md).
+Java 17, Kotlin, XML, ViewBinding, Material Components, and Compose serve the UI. GatelActivity coordinates authentication, hardware and repository boundaries. SQLiteOpenHelper manages eight tables at schema v4, including account-scoped sensor-chart history. Accounts use salted PBKDF2 hashes. Attendance retains site snapshots and independent evidence provenance. See the [architecture](docs/diagrams/SYSTEM_ARCHITECTURE.mmd), [ERD](docs/diagrams/ERD.mmd), and [database notes](docs/DATABASE_DESIGN.md).
 
 ## Verification and limitations
 

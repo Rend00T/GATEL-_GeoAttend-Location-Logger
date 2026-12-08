@@ -285,6 +285,42 @@ public final class SQLiteOperations implements OperationalRepository {
         return result;
     }
 
+    @Override public void recordSensorHistory(SensorSnapshot sample) {
+        User user=require(null);
+        if (sample==null || !sample.wellFormed() || !BuildConfig.DEBUG && !"REAL".equals(sample.source()))
+            throw new IllegalArgumentException("Data sensor tidak valid.");
+        ContentValues values=new ContentValues();
+        values.put("user_id",user.id);
+        values.put("sensor_type",sample.type().name());
+        values.put("availability_status",sample.state().name());
+        values.put("data_source",sample.source());
+        values.put("recorded_at",sample.recordedAt());
+        values.put("elapsed_nanos",sample.elapsedNanos());
+        values.put("accuracy",sample.accuracy());
+        values.put("segment",sample.segment());
+        values.put("x",sample.x()); values.put("y",sample.y()); values.put("z",sample.z());
+        values.put("scalar_value",sample.scalar());
+        helper.getWritableDatabase().insertOrThrow("sensor_history",null,values);
+    }
+
+    @Override public List<SensorSnapshot> sensorHistory(long fromInclusive,long toExclusive) {
+        User user=require(null);
+        if (fromInclusive<0 || toExclusive<=fromInclusive)
+            throw new IllegalArgumentException("Rentang riwayat sensor tidak valid.");
+        ArrayList<SensorSnapshot> result=new ArrayList<>();
+        try (Cursor c=helper.getReadableDatabase().rawQuery("SELECT * FROM sensor_history"
+                +" WHERE user_id=? AND recorded_at>=? AND recorded_at<? ORDER BY recorded_at,id",
+                new String[]{Long.toString(user.id),Long.toString(fromInclusive),Long.toString(toExclusive)})) {
+            while(c.moveToNext()) {
+                result.add(new SensorSnapshot(SensorSnapshot.Type.valueOf(text(c,"sensor_type")),
+                        SensorSnapshot.State.valueOf(text(c,"availability_status")),nullable(c,"x"),nullable(c,"y"),
+                        nullable(c,"z"),nullable(c,"scalar_value"),num(c,"recorded_at"),num(c,"elapsed_nanos"),
+                        text(c,"data_source"),(int)num(c,"accuracy"),num(c,"segment")));
+            }
+        }
+        return result;
+    }
+
     private static Double nullable(Cursor c,String key) {
         int index=c.getColumnIndexOrThrow(key);
         return c.isNull(index)?null:c.getDouble(index);
