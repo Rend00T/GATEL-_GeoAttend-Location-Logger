@@ -59,6 +59,8 @@ import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.io.File;
+import java.io.IOException;
 
 public abstract class GatelActivity extends AppCompatActivity {
     protected abstract boolean isAuthenticationHost();
@@ -134,6 +136,9 @@ public abstract class GatelActivity extends AppCompatActivity {
     private AttendancePhotoStore photos;
     private CameraController cameraController;
     private androidx.activity.result.ActivityResultLauncher<String> cameraPermission;
+    private androidx.activity.result.ActivityResultLauncher<android.net.Uri> activityCamera;
+    private android.net.Uri pendingActivityCameraUri;
+    private String pendingActivityCameraFile;
     private long expectedAttendance = -1;
     private String screen = "A01";
     private boolean initialAdminAvailable;
@@ -148,6 +153,7 @@ public abstract class GatelActivity extends AppCompatActivity {
     private String pendingCsv;
     private long pendingCsvOwner;
     private String selectedActivityImage;
+    private long selectedActivityPhotoAddedAt;
     private String selectedProfileImage;
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -197,6 +203,17 @@ public abstract class GatelActivity extends AppCompatActivity {
         cameraController = new CameraController(this,this,photos);
         cameraPermission=registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
                 granted -> { if (screen.equals("C04") && !isFinishing()) render(); });
+        activityCamera=registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.TakePicture(),
+                captured -> {
+                    android.net.Uri uri=pendingActivityCameraUri;
+                    if (captured && uri!=null) {
+                        selectedActivityImage=uri.toString();
+                        selectedActivityPhotoAddedAt=System.currentTimeMillis();
+                        pendingActivityCameraUri=null;
+                        pendingActivityCameraFile=null;
+                        updateActivityPhotoStatus();
+                    } else discardPendingActivityPhoto();
+                });
         String[] ids = getResources().getStringArray(R.array.screen_ids);
         String[] names = getResources().getStringArray(R.array.screen_titles);
         for (int i = 0; i < ids.length; i++) titles.put(ids[i], names[i]);
@@ -213,7 +230,11 @@ public abstract class GatelActivity extends AppCompatActivity {
             pendingCsv = state.getString("csv");
             pendingCsvOwner = state.getLong("csvOwner");
             selectedActivityImage = state.getString("activityImage");
+            selectedActivityPhotoAddedAt = state.getLong("activityPhotoAddedAt");
             selectedProfileImage = state.getString("profileImage");
+            String pendingUri=state.getString("activityCameraUri");
+            pendingActivityCameraUri=pendingUri==null?null:android.net.Uri.parse(pendingUri);
+            pendingActivityCameraFile=state.getString("activityCameraFile");
         }
         ui = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(ui.getRoot());
@@ -232,8 +253,11 @@ public abstract class GatelActivity extends AppCompatActivity {
                 new int[]{color(R.color.ink), color(R.color.muted)}));
         ViewCompat.setOnApplyWindowInsetsListener(ui.getRoot(), (v, insets) -> {
             androidx.core.graphics.Insets bars = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            androidx.core.graphics.Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            boolean imeVisible = insets.isVisible(WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left, bars.top, bars.right, imeVisible ? ime.bottom : 0);
+            ui.navigationContainer.setPadding(0, 0, 0, imeVisible ? 0 : bars.bottom);
             return insets;
         });
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
@@ -343,7 +367,10 @@ public abstract class GatelActivity extends AppCompatActivity {
         state.putString("csv", pendingCsv);
         state.putLong("csvOwner", pendingCsvOwner);
         state.putString("activityImage", selectedActivityImage);
+        state.putLong("activityPhotoAddedAt",selectedActivityPhotoAddedAt);
         state.putString("profileImage", selectedProfileImage);
+        state.putString("activityCameraUri", pendingActivityCameraUri==null?null:pendingActivityCameraUri.toString());
+        state.putString("activityCameraFile", pendingActivityCameraFile);
     }
 
     @Override protected void onStart() {
@@ -418,7 +445,10 @@ public abstract class GatelActivity extends AppCompatActivity {
     private int color(int id) { return getColor(id); }
     private void go(String next) {
         if (busy || !allowed(next)) return;
-        if (next.equals("E02") || next.equals("E04")) selectedActivityImage = null;
+        if (next.equals("E02") || next.equals("E04")) {
+            selectedActivityImage = null;
+            selectedActivityPhotoAddedAt = 0;
+        }
         if (next.equals("H02")) selectedProfileImage = null;
         stack.add(screen);
         screen = next;
@@ -526,6 +556,16 @@ public abstract class GatelActivity extends AppCompatActivity {
         return button;
     }
 
+    private MaterialButton dangerAction(String label, Runnable click) {
+        MaterialButton button=action(label,true,click);
+        int[][] enabledStates={{-android.R.attr.state_enabled},{}};
+        button.setBackgroundTintList(new android.content.res.ColorStateList(enabledStates,
+                new int[]{color(R.color.surface),color(R.color.error)}));
+        button.setTextColor(new android.content.res.ColorStateList(enabledStates,
+                new int[]{color(R.color.muted),0xffffffff}));
+        return button;
+    }
+
     private LinearLayout disclosure(String label) {
         return disclosure(label,() -> {});
     }
@@ -603,6 +643,7 @@ public abstract class GatelActivity extends AppCompatActivity {
             if (targets[i].equals(screen)) active = i;
         }
         ui.navigation.setVisibility(active < 0 ? View.GONE : View.VISIBLE);
+        ui.navigationContainer.setVisibility(active < 0 ? View.GONE : View.VISIBLE);
         if (active >= 0) ui.navigation.getMenu().findItem(100 + active).setChecked(true);
         ui.navigation.setOnItemSelectedListener(item -> {
             String target = targets[item.getItemId() - 100];
@@ -640,7 +681,7 @@ public abstract class GatelActivity extends AppCompatActivity {
             logo.setContentDescription("GATEL");
             bar.addView(logo, dp(42), dp(42));
         }
-        TextView title = text(screen.matches("B0[1-3]") ? "Beranda" : titles.get(screen), 22, 0xffffffff, true);
+        TextView title = text(screen.matches("B0[1-3]") ? "Beranda" : titles.get(screen), 20, 0xffffffff, true);
         bar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         append(ui.header, bar, -2, 0);
         sensorReadings.clear();
@@ -718,7 +759,7 @@ public abstract class GatelActivity extends AppCompatActivity {
                 line("Aplikasi Android · Proyek Akhir Pemrograman Mobile · Institut Teknologi Sepuluh Nopember"); break;
             case "H06":
                 line("Keluar dari akun demonstrasi di perangkat ini?");
-                action("Keluar", true, () -> {
+                dangerAction("Keluar", () -> {
                     position.stop();
                     sensors.clear(); frozenReadings.clear(); frozenCharts.clear(); capturedSensors=Collections.emptyList();
                     boolean pause = active() != null && active().tracking().equals("running");
@@ -936,6 +977,7 @@ public abstract class GatelActivity extends AppCompatActivity {
                 if (!matches(item.name(), value(search))) continue;
                 MaterialButton button = new MaterialButton(this);
                 button.setText(item.name() + "\n" + item.address() + " · " + item.arrival() + "–" + item.departure());
+                button.setTextColor(color(R.color.ink));
                 button.setOnClickListener(v -> { resetAttempt(false, item.id(), -1); go("C02"); });
                 append(results, button, -2, 6);
             }
@@ -1447,7 +1489,51 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private void activityRow(LinearLayout parent,FieldActivity item) {
-        listAction(parent,item.id(),item.title()+" · "+item.category()+" · "+date(item.created(),"d MMM · HH.mm"),"E03");
+        MaterialButton button=listAction(parent,item.id(),item.title()+" · "+item.category()+" · "+date(item.created(),"d MMM · HH.mm"),"E03",false);
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color(R.color.brand)));
+        button.setTextColor(android.graphics.Color.WHITE);
+        showActivityDocumentation(parent,item);
+    }
+
+    private void showActivityDocumentation(LinearLayout parent,FieldActivity item) {
+        if (item.description()!=null && !item.description().isEmpty())
+            append(parent,text(item.description(),14,color(R.color.muted),false),-2,6);
+        showActivityDocumentationImage(parent,item,false);
+    }
+
+    private void showActivityDocumentationImage(LinearLayout parent,FieldActivity item,boolean showFullImage) {
+        if (item.photo()==null || item.photo().isEmpty()) return;
+        android.widget.ImageView image=new android.widget.ImageView(this);
+        try { image.setImageURI(android.net.Uri.parse(item.photo())); }
+        catch (SecurityException revoked) {
+            append(parent,text("Dokumentasi foto tidak dapat ditampilkan.",14,color(R.color.muted),false),-2,6);
+            return;
+        }
+        if (image.getDrawable()==null) {
+            append(parent,text("Dokumentasi foto tidak dapat ditampilkan.",14,color(R.color.muted),false),-2,6);
+            return;
+        }
+        image.setScaleType(showFullImage
+                ?android.widget.ImageView.ScaleType.FIT_CENTER
+                :android.widget.ImageView.ScaleType.CENTER_CROP);
+        image.setContentDescription("Dokumentasi foto aktivitas");
+        android.widget.FrameLayout frame=new android.widget.FrameLayout(this);
+        frame.addView(image,new android.widget.FrameLayout.LayoutParams(-1,-1));
+        String timestamp=item.photoAddedAt()>0
+                ?"Foto ditambahkan · "+date(item.photoAddedAt(),"d MMM yyyy · HH.mm")
+                :"Waktu penambahan foto tidak tercatat";
+        TextView label=text(timestamp,12,android.graphics.Color.WHITE,true);
+        label.setContentDescription(timestamp);
+        label.setPadding(dp(8),dp(5),dp(8),dp(5));
+        android.graphics.drawable.GradientDrawable background=new android.graphics.drawable.GradientDrawable();
+        background.setColor(android.graphics.Color.argb(190,0,0,0));
+        background.setCornerRadius(dp(8));
+        label.setBackground(background);
+        android.widget.FrameLayout.LayoutParams labelParams=new android.widget.FrameLayout.LayoutParams(
+                -2,-2,android.view.Gravity.BOTTOM|android.view.Gravity.START);
+        labelParams.setMargins(dp(8),0,0,dp(8));
+        frame.addView(label,labelParams);
+        append(parent,frame,dp(144),8);
     }
 
     private void records(String key, String detail, String addLabel, String add) {
@@ -1463,22 +1549,27 @@ public abstract class GatelActivity extends AppCompatActivity {
                 for (AttendanceLocation item : snapshot.locations())
                     if (matches(item.name()+" "+item.address(),value(search))) listAction(results,item.id(),item.name()
                             + "\n" + item.radius() + " m · " + (item.active() ? "Aktif" : "Nonaktif")
-                            + " · " + (item.confirmed()?"Koordinat dikonfirmasi":"Koordinat belum dikonfirmasi"),detail);
+                            + " · " + (item.confirmed()?"Koordinat dikonfirmasi":"Koordinat belum dikonfirmasi"),detail,true);
             } else {
                 for (FieldActivity item : snapshot.activities())
-                    if (matches(item.title(), value(search))) listAction(results,item.id(),item.title()+"\n"+item.category(),detail);
+                    if (matches(item.title(), value(search))) listAction(results,item.id(),item.title()+"\n"+item.category(),detail,true);
             }
             if (results.getChildCount() == 0) append(results,text("Belum ada hasil",15,color(R.color.muted),false),-2,0);
         };
         watch(search,refresh); refresh.run();
     }
 
-    private void listAction(LinearLayout parent, long id, String name, String target) {
+    private MaterialButton listAction(LinearLayout parent, long id, String name, String target, boolean location) {
         MaterialButton button = new MaterialButton(this);
         button.setText(name);
+        boolean dark = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        button.setTextColor(location && !dark ? android.graphics.Color.WHITE : color(R.color.ink));
         button.setAllCaps(false);
         button.setOnClickListener(v -> { selected = id; go(target); });
         append(parent,button,-2,8);
+        return button;
     }
 
     private String currentLocation() {
@@ -1512,14 +1603,17 @@ public abstract class GatelActivity extends AppCompatActivity {
             activityFix[0]=fix; locationStatus.setText("GPS nyata · "+fix.latitude()+", "+fix.longitude());
         },() -> locationStatus.setText("Lokasi tidak tersedia. Aktivitas dapat disimpan tanpa koordinat.")));
         else if (item.latitude()!=null) locationStatus.setText("GPS nyata · "+item.latitude()+", "+item.longitude());
-        imagePicker(selectedActivityImage == null ? (item == null ? "" : item.photo()) : selectedActivityImage, 91);
+        activityImagePicker(selectedActivityImage == null ? (item == null ? "" : item.photo()) : selectedActivityImage);
         body=base;
         action("Simpan aktivitas", true, () -> {
             if (!required(title) || !required(notes)) return;
             String name = value(title), description = value(notes), kind = category[0];
             String photo = selectedActivityImage == null ? (item == null ? "" : item.photo()) : selectedActivityImage;
+            long photoAddedAt=selectedActivityPhotoAddedAt>0?selectedActivityPhotoAddedAt
+                    :item!=null && photo.equals(item.photo())?item.photoAddedAt():0;
             LocationFix captured = fineLocation() ? activityFix[0] : null;
-            runData(() -> repository.saveActivity(item == null ? -1 : item.id(), name, kind, description, photo,captured),
+            runData(() -> repository.saveActivity(item == null ? -1 : item.id(), name, kind, description,
+                            photo,photoAddedAt,captured),
                     () -> { root("E01"); message("Aktivitas disimpan"); });
         });
         action("Batal", false, this::back);
@@ -1534,7 +1628,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         FieldActivity item = activity(selected);
         if (item == null) { line("Aktivitas tidak tersedia."); return; }
         heading(item.title());
-        showImage(item.photo(), "Foto kegiatan", 180);
+        showActivityDocumentationImage(body,item,true);
         card(item.category(), item.description());
         card("Lokasi dan waktu", item.location() + "\n" + date(item.created(), "d MMM · HH.mm"));
         if (item.latitude()!=null && item.longitude()!=null) {
@@ -1895,10 +1989,20 @@ public abstract class GatelActivity extends AppCompatActivity {
         List<FieldActivity> entries=activitiesFor(item.id());
         if (entries.isEmpty()) append(activities,text("Belum ada aktivitas.",14,color(R.color.muted),false),-2,4);
         for (FieldActivity entry:entries)
+        {
             append(activities,text(entry.title()+" · "+entry.category()+" · "+date(entry.created(),"HH.mm"),
                     14,color(R.color.ink),false),-2,4);
+            showActivityDocumentation(activities,entry);
+        }
         devices[0]=disclosure("Detail verifikasi perangkat",() -> loadHistoryDetail(item,devices[0],false));
         append(devices[0],text("Radius "+item.radius()+" m · "+item.schedule(),14,color(R.color.ink),false),-2,4);
+        if ("admin".equals(role)) {
+            if (item.active()) line("Presensi yang sedang berlangsung tidak dapat dihapus.");
+            else dangerAction("Hapus riwayat",() -> confirm("Hapus riwayat presensi?",
+                    "Presensi, aktivitas, perjalanan, dan bukti terkait akan dihapus permanen.",
+                    "Hapus",() -> runData(() -> repository.deleteAttendance(item.id()),
+                            () -> { root("I05"); message("Riwayat presensi dihapus"); })));
+        }
     }
 
     private void loadHistoryDetail(Attendance item,LinearLayout target,boolean showPhotos) {
@@ -2045,10 +2149,15 @@ public abstract class GatelActivity extends AppCompatActivity {
                 message("Foto tidak dapat disimpan dari sumber ini");
                 return;
             }
-            if (request == 91) selectedActivityImage = uri.toString();
+            if (request == 91) {
+                selectedActivityImage = uri.toString();
+                selectedActivityPhotoAddedAt = System.currentTimeMillis();
+            }
             else selectedProfileImage = uri.toString();
             MaterialButton picker = body.findViewWithTag("photo_picker");
             if (picker != null) picker.setText("Ganti foto");
+            if (request == 91) updateActivityPhotoStatus();
+            else updateProfilePhotoPreview(uri.toString());
             return;
         }
         if (request != 90 || pendingCsv == null || pendingCsvOwner == 0) return;
@@ -2078,6 +2187,99 @@ public abstract class GatelActivity extends AppCompatActivity {
         button.setTag("photo_picker");
     }
 
+    private void activityImagePicker(String selectedUri) {
+        TextView status=text(selectedUri.isEmpty()?"Belum ada foto pendukung":"Foto pendukung terpilih",
+                14,color(R.color.muted),false);
+        status.setTag("activity_photo_status");
+        append(body,status,-2,4);
+        action("Ambil foto dengan kamera",false,this::captureActivityPhoto);
+        MaterialButton galleryButton=action(selectedUri.isEmpty()?"Pilih foto dari galeri":"Ganti foto dari galeri",false,() -> {
+            Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("image/*")
+                    .addCategory(Intent.CATEGORY_OPENABLE);
+            try { startActivityForResult(picker,91); }
+            catch (android.content.ActivityNotFoundException e) { message("Pemilih foto tidak tersedia"); }
+        });
+        galleryButton.setTag("activity_photo_picker");
+    }
+
+    private void captureActivityPhoto() {
+        File directory=new File(getFilesDir(),"activity_photos");
+        File photo=null;
+        try {
+            if (!directory.exists() && !directory.mkdirs()) throw new IOException("Could not create photo directory");
+            photo=File.createTempFile("activity-", ".jpg", directory);
+            android.net.Uri uri=androidx.core.content.FileProvider.getUriForFile(
+                    this,getPackageName()+".fileprovider",photo);
+            pendingActivityCameraUri=uri;
+            pendingActivityCameraFile=photo.getAbsolutePath();
+            activityCamera.launch(uri);
+        } catch (IOException | IllegalArgumentException | android.content.ActivityNotFoundException failure) {
+            if (photo!=null && photo.exists() && !photo.delete())
+                android.util.Log.w("GatelActivity","Could not remove unused activity photo");
+            pendingActivityCameraUri=null;
+            pendingActivityCameraFile=null;
+            android.util.Log.e("GatelActivity","Could not capture activity photo",failure);
+            message("Kamera tidak dapat dibuka");
+        }
+    }
+
+    private void discardPendingActivityPhoto() {
+        if (pendingActivityCameraFile!=null) {
+            File photo=new File(pendingActivityCameraFile);
+            if (photo.exists() && !photo.delete())
+                android.util.Log.w("GatelActivity","Could not remove cancelled activity photo");
+        }
+        pendingActivityCameraUri=null;
+        pendingActivityCameraFile=null;
+    }
+
+    private void updateActivityPhotoStatus() {
+        if (ui==null) return;
+        TextView status=ui.getRoot().findViewWithTag("activity_photo_status");
+        if (status!=null) status.setText("Foto pendukung terpilih");
+        MaterialButton picker=ui.getRoot().findViewWithTag("activity_photo_picker");
+        if (picker!=null) picker.setText("Ganti foto dari galeri");
+    }
+
+    private void showProfilePhotoPreview(String uri) {
+        android.widget.ImageView preview=new android.widget.ImageView(this);
+        preview.setTag("profile_photo_preview");
+        preview.setImageResource(R.drawable.ic_profile);
+        preview.setColorFilter(color(R.color.muted));
+        if (!uri.isEmpty()) {
+            try {
+                preview.setImageURI(android.net.Uri.parse(uri));
+                if (preview.getDrawable()!=null) preview.clearColorFilter();
+            }
+            catch (SecurityException revoked) { line("Akses foto tidak tersedia."); }
+        }
+        preview.setScaleType(uri.isEmpty()?android.widget.ImageView.ScaleType.CENTER_INSIDE
+                :android.widget.ImageView.ScaleType.CENTER_CROP);
+        preview.setContentDescription("Pratinjau foto profil");
+        android.graphics.drawable.GradientDrawable circle=new android.graphics.drawable.GradientDrawable();
+        circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        circle.setColor(color(R.color.surface));
+        preview.setBackground(circle);
+        preview.setClipToOutline(true);
+        LinearLayout frame=new LinearLayout(this);
+        frame.setGravity(android.view.Gravity.CENTER);
+        frame.addView(preview,new LinearLayout.LayoutParams(dp(104),dp(104)));
+        append(body,frame,dp(120),4);
+    }
+
+    private void updateProfilePhotoPreview(String uri) {
+        if (ui==null) return;
+        android.widget.ImageView preview=ui.getRoot().findViewWithTag("profile_photo_preview");
+        if (preview==null) {
+            if (screen.equals("H02")) showProfilePhotoPreview(uri);
+            return;
+        }
+        try {
+            preview.setImageURI(android.net.Uri.parse(uri));
+            preview.clearColorFilter();
+        } catch (SecurityException revoked) { message("Akses foto tidak tersedia."); }
+    }
+
     private void showImage(String uri, String description, int height) {
         if (uri.isEmpty()) return;
         android.widget.ImageView image = new android.widget.ImageView(this);
@@ -2091,21 +2293,43 @@ public abstract class GatelActivity extends AppCompatActivity {
 
     private void profile() {
         User user = snapshot.user();
-        showImage(user.photo,"Foto profil",112);
+        showProfileImage(user.photo);
         card(user.name,user.email+"\nID "+user.identifier+" · "+(user.role.equals("admin")?"Admin":"Pekerja"));
         link("Edit profil","H02"); link("Pengaturan","H03"); link("Diagnostik perangkat","F01");
         link("Privasi dan izin","H04");
-        link("Tentang GATEL","H05"); link("Keluar","H06");
+        link("Tentang GATEL","H05");
+        dangerAction("Keluar",() -> go("H06"));
+    }
+
+    private void showProfileImage(String uri) {
+        if (uri.isEmpty()) return;
+        android.widget.ImageView image=new android.widget.ImageView(this);
+        try { image.setImageURI(android.net.Uri.parse(uri)); }
+        catch (SecurityException revoked) { line("Akses foto tidak tersedia."); return; }
+        if (image.getDrawable()==null) return;
+        image.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        image.setContentDescription("Foto profil");
+        android.graphics.drawable.GradientDrawable circle=new android.graphics.drawable.GradientDrawable();
+        circle.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        circle.setColor(android.graphics.Color.TRANSPARENT);
+        image.setBackground(circle);
+        image.setClipToOutline(true);
+        LinearLayout frame=new LinearLayout(this);
+        frame.setGravity(android.view.Gravity.CENTER);
+        frame.addView(image,new LinearLayout.LayoutParams(dp(104),dp(104)));
+        append(body,frame,dp(120),8);
     }
 
     private void editProfile() {
         User user = snapshot.user();
+        String photo=selectedProfileImage == null ? user.photo : selectedProfileImage;
+        showProfilePhotoPreview(photo);
+        imagePicker(photo,92);
         EditText name = input("Nama lengkap",user.name);
         EditText email = input("Email",user.email);
-        imagePicker(selectedProfileImage == null ? user.photo : selectedProfileImage,92);
         action("Simpan profil",true,() -> {
-            String display=value(name), mail=value(email), photo=selectedProfileImage==null?user.photo:selectedProfileImage;
-            runData(() -> repository.profile(display,mail,photo),() -> root("H01"));
+            String display=value(name), mail=value(email), selectedPhoto=selectedProfileImage==null?user.photo:selectedProfileImage;
+            runData(() -> repository.profile(display,mail,selectedPhoto),() -> root("H01"));
         });
         action("Batal",false,this::back);
     }

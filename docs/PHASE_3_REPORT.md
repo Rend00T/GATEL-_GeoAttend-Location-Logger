@@ -11,7 +11,7 @@
 
 ## Kebijakan geofence dan logger
 
-Lokasi nyata memerlukan izin presisi dan titik yang dikonfirmasi admin. Gunakan akurasi positif maksimal 30 m, umur maksimal 30 detik berdasarkan elapsed realtime, serta batas permintaan lokasi 15 detik. Jarak dihitung oleh `Location.distanceBetween()`. Posisi dianggap di dalam bila jarak ditambah akurasi berada dalam radius, di luar bila jarak dikurangi akurasi melewati radius, dan meragukan pada kondisi di antaranya. Akurasi adalah estimasi Android. Flag mock yang dilaporkan sistem ditolak di mode nyata. Ini tidak membuktikan keaslian perangkat atau lokasi.
+Lokasi nyata memerlukan izin presisi dan titik yang dikonfirmasi admin. Gunakan nilai akurasi positif, umur maksimal 30 detik berdasarkan elapsed realtime, serta batas permintaan lokasi 15 detik. Jarak dihitung oleh `Location.distanceBetween()`. Posisi dianggap di dalam bila jarak terukur tidak melebihi radius lokasi yang dikonfigurasi. Akurasi adalah estimasi Android dan tidak mengubah batas geofence. Flag mock yang dilaporkan sistem ditolak di mode nyata. Ini tidak membuktikan keaslian perangkat atau lokasi.
 
 Logger menerima sampel hanya pada sesi yang sesuai dan saat aplikasi terlihat. Pembacaan duplikat, tidak terurut, tidak akurat, pergerakan kurang dari 4 m atau sebagian akurasi, serta laju lebih dari 55 m/detik dikeluarkan. Ambang laju memberi ruang untuk perjalanan kendaraan. Jeda, perubahan interval, dan celah panjang memulai segmen baru. Sampel pertama setiap segmen menambah nol meter. Durasi terakhir yang disimpan dipakai saat pemulihan tanpa menambahkan waktu selama proses mati.
 

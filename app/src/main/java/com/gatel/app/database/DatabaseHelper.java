@@ -12,7 +12,7 @@ public final class DatabaseHelper extends SQLiteOpenHelper {
         return instance;
     }
 
-    private DatabaseHelper(Context context) { super(context, "gatel.db", null, 4); }
+    private DatabaseHelper(Context context) { super(context, "gatel.db", null, 5); }
 
     @Override public void onConfigure(SQLiteDatabase db) {
         db.setForeignKeyConstraintsEnabled(true);
@@ -69,6 +69,7 @@ public final class DatabaseHelper extends SQLiteOpenHelper {
         upgradeTo2(db);
         upgradeTo3(db);
         upgradeTo4(db);
+        upgradeTo5(db);
         sample(db, "Departemen Teknologi Informasi ITS", -7.2813, 112.7946);
         sample(db, "Perpustakaan ITS", -7.2806, 112.7952);
         com.gatel.app.services.InitialAdminSetup.initializeFreshDatabase(db);
@@ -82,11 +83,12 @@ public final class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (oldVersion<1 || newVersion>4 || oldVersion>=newVersion)
+        if (oldVersion<1 || newVersion>5 || oldVersion>=newVersion)
             throw new IllegalStateException("Missing database migration " + oldVersion + " → " + newVersion);
         if (oldVersion<2 && newVersion>=2) upgradeTo2(db);
         if (oldVersion<3 && newVersion>=3) upgradeTo3(db);
         if (oldVersion<4 && newVersion>=4) upgradeTo4(db);
+        if (oldVersion<5 && newVersion>=5) upgradeTo5(db);
     }
 
     private static void upgradeTo2(SQLiteDatabase db) {
@@ -128,5 +130,9 @@ public final class DatabaseHelper extends SQLiteOpenHelper {
                 + " data_source TEXT NOT NULL CHECK(data_source IN ('DEMO','REAL')), recorded_at INTEGER NOT NULL,"
                 + " elapsed_nanos INTEGER NOT NULL, accuracy INTEGER NOT NULL, segment INTEGER NOT NULL)");
         db.execSQL("CREATE INDEX sensor_history_user_time ON sensor_history(user_id,recorded_at,id)");
+    }
+
+    private static void upgradeTo5(SQLiteDatabase db) {
+        db.execSQL("ALTER TABLE activities ADD COLUMN photo_added_at INTEGER");
     }
 }

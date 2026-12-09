@@ -18,7 +18,7 @@ public final class GeofenceValidator {
     public static Status quality(LocationFix fix, long now) {
         if (fix == null || !coordinates(fix.latitude(), fix.longitude())) return Status.INVALID;
         if (fix.mock()) return Status.MOCK_LOCATION;
-        if (!Float.isFinite(fix.accuracy()) || fix.accuracy() <= 0 || fix.accuracy() > 30) return Status.LOW_ACCURACY;
+        if (!Float.isFinite(fix.accuracy()) || fix.accuracy() <= 0) return Status.INVALID;
         if (fix.elapsedNanos() <= 0 || now < fix.elapsedNanos() || now - fix.elapsedNanos() > 30_000_000_000L) return Status.STALE;
         return Status.INSIDE;
     }
@@ -29,13 +29,11 @@ public final class GeofenceValidator {
         Status status = quality(fix, now);
         if (status != Status.INSIDE) return new Result(status, Double.NaN);
         double meters = distance(fix.latitude(), fix.longitude(), lat, lon);
-        return new Result(boundary(meters, fix.accuracy(), radius), meters);
+        return new Result(boundary(meters, radius), meters);
     }
 
-    public static Status boundary(double meters, double accuracy, int radius) {
-        if (meters + accuracy <= radius) return Status.INSIDE;
-        if (meters - accuracy > radius) return Status.OUTSIDE;
-        return Status.UNCERTAIN_BOUNDARY;
+    public static Status boundary(double meters, int radius) {
+        return meters <= radius ? Status.INSIDE : Status.OUTSIDE;
     }
 
     public static double distance(double lat, double lon, double targetLat, double targetLon) {

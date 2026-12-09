@@ -63,6 +63,7 @@ public final class SQLiteOperations implements OperationalRepository {
                 admin ? null : args(user.id))) {
             while (c.moveToNext()) activities.add(new FieldActivity(num(c,"id"),num(c,"attendance_id"),text(c,"title"),
                     text(c,"category"),text(c,"description"),text(c,"photo_uri"),text(c,"location_name_snapshot"),num(c,"created_at"),
+                    num(c,"photo_added_at"),
                     c.isNull(c.getColumnIndexOrThrow("latitude")) ? null : decimal(c,"latitude"),
                     c.isNull(c.getColumnIndexOrThrow("longitude")) ? null : decimal(c,"longitude"),num(c,"location_measured_at")));
         }
@@ -109,7 +110,8 @@ public final class SQLiteOperations implements OperationalRepository {
         }
     }
 
-    @Override public void saveActivity(long id, String title, String category, String description, String photo, LocationFix fix) {
+    @Override public void saveActivity(long id, String title, String category, String description, String photo,
+                                       long photoAddedAt, LocationFix fix) {
         User worker = require("worker");
         if (title.trim().isEmpty() || description.trim().isEmpty()) throw new IllegalArgumentException("Judul dan deskripsi wajib diisi");
         SQLiteDatabase db = helper.getWritableDatabase();
@@ -120,6 +122,8 @@ public final class SQLiteOperations implements OperationalRepository {
             ContentValues values = stamp();
             values.put("title", title); values.put("category", category); values.put("description", description);
             values.put("photo_uri", photo);
+            if (photo==null || photo.isEmpty() || photoAddedAt<=0) values.putNull("photo_added_at");
+            else values.put("photo_added_at",photoAddedAt);
             if (id <= 0 && GeofenceValidator.quality(fix,SystemClock.elapsedRealtimeNanos()) == GeofenceValidator.Status.INSIDE) {
                 values.put("latitude",fix.latitude()); values.put("longitude",fix.longitude());
                 values.put("location_measured_at",fix.time()); values.put("location_source","REAL");
@@ -140,6 +144,46 @@ public final class SQLiteOperations implements OperationalRepository {
         SQLiteDatabase db = helper.getWritableDatabase();
         ensureChanged(db.delete("activities", "id=? AND user_id=? AND attendance_id IN"
                 + " (SELECT id FROM attendances WHERE user_id=? AND attendance_status='IN_PROGRESS')", args(id,worker.id,worker.id)));
+    }
+
+    @Override public void deleteAttendance(long id) {
+        require("admin");
+        SQLiteDatabase db = helper.getWritableDatabase();
+        ArrayList<String> photoIds = new ArrayList<>();
+        db.beginTransaction();
+        try {
+            long workerId;
+            try (Cursor row=db.rawQuery("SELECT a.user_id,a.attendance_status FROM attendances a"
+                    + " JOIN users u ON u.id=a.user_id WHERE a.id=? AND u.role='worker'",args(id))) {
+                if (!row.moveToFirst()) throw new IllegalArgumentException("Presensi tidak tersedia");
+                workerId=row.getLong(0);
+                if ("IN_PROGRESS".equals(row.getString(1)))
+                    throw new IllegalArgumentException("Presensi yang sedang berlangsung tidak dapat dihapus");
+            }
+            try (Cursor row=db.rawQuery("SELECT photo_path_or_uri FROM attendance_evidence"
+                    + " WHERE attendance_id=? AND photo_path_or_uri IS NOT NULL",args(id))) {
+                while (row.moveToNext()) {
+                    String photoId=row.getString(0);
+                    if (AttendancePhotoStore.safeId(photoId)) photoIds.add(photoId);
+                }
+            }
+            db.delete("sensor_snapshots","attendance_evidence_id IN"
+                    + " (SELECT id FROM attendance_evidence WHERE attendance_id=?)",args(id));
+            db.delete("attendance_evidence","attendance_id=?",args(id));
+            db.delete("location_logs","attendance_id=?",args(id));
+            db.delete("activities","attendance_id=? AND user_id=?",args(id,workerId));
+            ensureChanged(db.delete("attendances","id=? AND user_id=? AND attendance_status<>'IN_PROGRESS'",
+                    args(id,workerId)));
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        for (String photoId:photoIds) {
+            try {
+                if (!photos.deleteCommitted(photoId))
+                    android.util.Log.e("SQLiteOperations","Could not remove deleted attendance photo");
+            } catch (IOException failure) {
+                android.util.Log.e("SQLiteOperations","Could not remove deleted attendance photo",failure);
+            }
+        }
     }
 
     @Override public long confirm(VerificationAttempt attempt) {
