@@ -1,0 +1,1 @@
+ALTER TABLE "Activity" ADD COLUMN "photoAddedAt" TIMESTAMP(3);

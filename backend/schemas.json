@@ -205,6 +205,11 @@
         "description": {
           "type": "string"
         },
+        "photoAddedAt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8640000000000000
+        },
         "location": {
           "type": "object",
           "properties": {
@@ -792,6 +797,9 @@
         "created": {
           "type": "integer"
         },
+        "photoAddedAt": {
+          "type": "integer"
+        },
         "latitude": {
           "type": [
             "number",
@@ -820,6 +828,7 @@
         "photo",
         "location",
         "created",
+        "photoAddedAt",
         "latitude",
         "longitude",
         "locationTime",

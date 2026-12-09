@@ -1,6 +1,6 @@
 ﻿# GATEL database design
 
-SQLiteOpenHelper opens app-private `gatel.db`, schema version 3, with foreign keys enabled. Primary keys are SQLite INTEGER row IDs. Timestamps are epoch milliseconds. UI and CSV timestamps use Asia/Jakarta.
+SQLiteOpenHelper opens app-private `gatel.db`, schema version 4, with foreign keys enabled. Primary keys are SQLite INTEGER row IDs. Timestamps are epoch milliseconds. UI and CSV timestamps use Asia/Jakarta.
 
 ```mermaid
 erDiagram
@@ -12,6 +12,7 @@ erDiagram
     ATTENDANCES ||--o{ LOCATION_LOGS : records
     ATTENDANCES ||--o{ ATTENDANCE_EVIDENCE : verifies
     ATTENDANCE_EVIDENCE ||--o{ SENSOR_SNAPSHOTS : measures
+    USERS ||--o{ SENSOR_HISTORY : records
 ```
 
 | Table | Main fields and types | Constraints and keys |
@@ -23,8 +24,9 @@ erDiagram
 | location_logs | Attendance ID and timestamp are INTEGER. Coordinates and accuracy are REAL. Source is TEXT. | Attendance FK, source constraint. Records accepted REAL route points and their segment ID. |
 | attendance_evidence | Attendance ID, face count, verdict flags and timestamp are INTEGER. Distance, accuracy and coordinates are REAL. Type, source and optional photo URI are TEXT. | Unique attendance/evidence type, attendance FK, DEMO/REAL source. Phase 3 stores measured coordinates, accuracy and provenance for real GPS and a separate demo face result. |
 | sensor_snapshots | Evidence ID and timestamp are INTEGER. Axis and scalar readings are nullable REAL. Type, unit, availability and source are TEXT. | Evidence FK, enumerated sensor types and DEMO/REAL source. Stores Phase 4 snapshots. |
+| sensor_history | User ID, timestamp, elapsed time, accuracy and segment are INTEGER. Axis and scalar readings are nullable REAL. Type, availability and source are TEXT. | User FK, enumerated sensor types and DEMO/REAL source. Stores account-scoped sensor-chart points sampled at the chart's 200 ms interval. |
 
-Indexes cover attendance by user and check-in, activity by session and owner, location logs by session and time, and sensor snapshots by evidence. Sample ITS locations carry `is_sample=1`. Verify their coordinates before using real GPS.
+Indexes cover attendance by user and check-in, activity by session and owner, location logs by session and time, sensor snapshots by evidence, and sensor history by user and time. Sample ITS locations carry `is_sample=1`. Verify their coordinates before using real GPS.
 
 ## Transaction and migration behavior
 
@@ -76,10 +78,14 @@ Phase 4 retains schema v2. Each check-in/check-out evidence ID can receive one r
 
 Additive v2 to v3 migration adds camera_source with DEMO default, capture_id, photo_captured_at, photo_requested_at, face_processed_at and photo_sha256. The partial unique capture ID index applies to new non-null IDs. Fresh install and v1 upgrades pass through the existing v2 schema evolution. Legacy rows retain references and gain no fabricated image or capture time. attendances.data_source continues to reflect GPS mode. See [photo and transaction boundaries](PHOTO_EVIDENCE_DESIGN.md).
 
+## Version 4 migration
+
+The additive v3 to v4 migration creates `sensor_history` for account-scoped sensor-chart samples. Samples are stored only for the signed-in account; existing attendance evidence snapshots and historical rows are unchanged. Fresh installs and v1/v2 upgrades apply the migration chain without dropping tables.
+
 ## Initial device setup
 
 SQLite application_id marks databases created by the current app as eligible for first setup. Provisioning requires an empty users table and atomically clears the marker after inserting the administrator. Existing databases keep their prior zero marker. No table or schema-version change is required. Fixture tests cover integrity_check and foreign_key_check.
 
 ## ERD penyerahan
 
-[ERD Mermaid SQLite v3](diagrams/ERD.mmd) menampilkan kolom hasil DDL dan migrasi. Database dan aturan migrasi dipertahankan pada v1.0.0.
+[ERD Mermaid SQLite v4](diagrams/ERD.mmd) menampilkan kolom hasil DDL dan migrasi. Database dan aturan migrasi dipertahankan pada v1.0.0.

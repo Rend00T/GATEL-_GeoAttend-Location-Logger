@@ -84,8 +84,13 @@ describe.skipIf(!url)("PostgreSQL API",()=>{
   },15000);
   test("activity, route batches, private media, checkout and report",async()=>{
     const attendance="/api/v1/attendances/"+attendanceId;
-    await client.post("/api/v1/activities").set("Authorization",auth(worker))
-      .send({title:"Inspect",category:"Site",description:"Fixture activity"}).expect(201);
+    const photoAddedAt=Date.now()-100;
+    const activity=await client.post("/api/v1/activities").set("Authorization",auth(worker))
+      .field("metadata",JSON.stringify({title:"Inspect",category:"Site",description:"Fixture activity",photoAddedAt}))
+      .attach("photo",image,{filename:"activity.jpg",contentType:"image/jpeg"}).expect(201);
+    expect(activity.body.photoAddedAt).toBe(photoAddedAt);
+    const activityImage=activity.body.photo as string;
+    await client.delete(attendance).set("Authorization",auth(admin)).expect(409);
     const tracking=await client.post(attendance+"/tracking/start").set("Authorization",auth(worker)).send({}).expect(200);
     const point={pointId:randomUUID(),segment:tracking.body.segment,sequence:1,time:Date.now(),
       mock:false,accuracy:5,latitude:-7.28,longitude:112.79};
@@ -116,6 +121,13 @@ describe.skipIf(!url)("PostgreSQL API",()=>{
     const filtered=await client.get("/api/v1/reports/attendance").query({workerId:owner,status:"COMPLETED",from:Date.now()-3600000})
       .set("Authorization",auth(admin)).expect(200);
     expect(filtered.body.map((row:{id:number})=>row.id)).toContain(attendanceId);
+    await client.delete(attendance).set("Authorization",auth(worker)).expect(403);
+    await client.delete(attendance).set("Authorization",auth(admin)).expect(204);
+    await client.get(attendance).set("Authorization",auth(admin)).expect(404);
+    await client.get("/api/v1/media/"+imageId).set("Authorization",auth(admin)).expect(404);
+    await client.get("/api/v1/media/"+activityImage).set("Authorization",auth(admin)).expect(404);
+    expect(await readdir(media)).not.toContain(imageId+".jpg");
+    expect(await readdir(media)).not.toContain(activityImage+".jpg");
   },15000);
 });
 

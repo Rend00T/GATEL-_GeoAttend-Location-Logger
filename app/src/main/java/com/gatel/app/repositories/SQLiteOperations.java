@@ -63,6 +63,7 @@ public final class SQLiteOperations implements OperationalRepository {
                 admin ? null : args(user.id))) {
             while (c.moveToNext()) activities.add(new FieldActivity(num(c,"id"),num(c,"attendance_id"),text(c,"title"),
                     text(c,"category"),text(c,"description"),text(c,"photo_uri"),text(c,"location_name_snapshot"),num(c,"created_at"),
+                    num(c,"photo_added_at"),
                     c.isNull(c.getColumnIndexOrThrow("latitude")) ? null : decimal(c,"latitude"),
                     c.isNull(c.getColumnIndexOrThrow("longitude")) ? null : decimal(c,"longitude"),num(c,"location_measured_at")));
         }
@@ -109,7 +110,8 @@ public final class SQLiteOperations implements OperationalRepository {
         }
     }
 
-    @Override public void saveActivity(long id, String title, String category, String description, String photo, LocationFix fix) {
+    @Override public void saveActivity(long id, String title, String category, String description, String photo,
+                                       long photoAddedAt, LocationFix fix) {
         User worker = require("worker");
         if (title.trim().isEmpty() || description.trim().isEmpty()) throw new IllegalArgumentException("Judul dan deskripsi wajib diisi");
         SQLiteDatabase db = helper.getWritableDatabase();
@@ -120,6 +122,8 @@ public final class SQLiteOperations implements OperationalRepository {
             ContentValues values = stamp();
             values.put("title", title); values.put("category", category); values.put("description", description);
             values.put("photo_uri", photo);
+            if (photo==null || photo.isEmpty() || photoAddedAt<=0) values.putNull("photo_added_at");
+            else values.put("photo_added_at",photoAddedAt);
             if (id <= 0 && GeofenceValidator.quality(fix,SystemClock.elapsedRealtimeNanos()) == GeofenceValidator.Status.INSIDE) {
                 values.put("latitude",fix.latitude()); values.put("longitude",fix.longitude());
                 values.put("location_measured_at",fix.time()); values.put("location_source","REAL");
@@ -140,6 +144,46 @@ public final class SQLiteOperations implements OperationalRepository {
         SQLiteDatabase db = helper.getWritableDatabase();
         ensureChanged(db.delete("activities", "id=? AND user_id=? AND attendance_id IN"
                 + " (SELECT id FROM attendances WHERE user_id=? AND attendance_status='IN_PROGRESS')", args(id,worker.id,worker.id)));
+    }
+
+    @Override public void deleteAttendance(long id) {
+        require("admin");
+        SQLiteDatabase db = helper.getWritableDatabase();
+        ArrayList<String> photoIds = new ArrayList<>();
+        db.beginTransaction();
+        try {
+            long workerId;
+            try (Cursor row=db.rawQuery("SELECT a.user_id,a.attendance_status FROM attendances a"
+                    + " JOIN users u ON u.id=a.user_id WHERE a.id=? AND u.role='worker'",args(id))) {
+                if (!row.moveToFirst()) throw new IllegalArgumentException("Presensi tidak tersedia");
+                workerId=row.getLong(0);
+                if ("IN_PROGRESS".equals(row.getString(1)))
+                    throw new IllegalArgumentException("Presensi yang sedang berlangsung tidak dapat dihapus");
+            }
+            try (Cursor row=db.rawQuery("SELECT photo_path_or_uri FROM attendance_evidence"
+                    + " WHERE attendance_id=? AND photo_path_or_uri IS NOT NULL",args(id))) {
+                while (row.moveToNext()) {
+                    String photoId=row.getString(0);
+                    if (AttendancePhotoStore.safeId(photoId)) photoIds.add(photoId);
+                }
+            }
+            db.delete("sensor_snapshots","attendance_evidence_id IN"
+                    + " (SELECT id FROM attendance_evidence WHERE attendance_id=?)",args(id));
+            db.delete("attendance_evidence","attendance_id=?",args(id));
+            db.delete("location_logs","attendance_id=?",args(id));
+            db.delete("activities","attendance_id=? AND user_id=?",args(id,workerId));
+            ensureChanged(db.delete("attendances","id=? AND user_id=? AND attendance_status<>'IN_PROGRESS'",
+                    args(id,workerId)));
+            db.setTransactionSuccessful();
+        } finally { db.endTransaction(); }
+        for (String photoId:photoIds) {
+            try {
+                if (!photos.deleteCommitted(photoId))
+                    android.util.Log.e("SQLiteOperations","Could not remove deleted attendance photo");
+            } catch (IOException failure) {
+                android.util.Log.e("SQLiteOperations","Could not remove deleted attendance photo",failure);
+            }
+        }
     }
 
     @Override public long confirm(VerificationAttempt attempt) {
@@ -280,6 +324,42 @@ public final class SQLiteOperations implements OperationalRepository {
                 } catch (IllegalArgumentException incompatibleLegacy) {
                     // Legacy rows may have availability strings from an older fixture.
                 }
+            }
+        }
+        return result;
+    }
+
+    @Override public void recordSensorHistory(SensorSnapshot sample) {
+        User user=require(null);
+        if (sample==null || !sample.wellFormed() || !BuildConfig.DEBUG && !"REAL".equals(sample.source()))
+            throw new IllegalArgumentException("Data sensor tidak valid.");
+        ContentValues values=new ContentValues();
+        values.put("user_id",user.id);
+        values.put("sensor_type",sample.type().name());
+        values.put("availability_status",sample.state().name());
+        values.put("data_source",sample.source());
+        values.put("recorded_at",sample.recordedAt());
+        values.put("elapsed_nanos",sample.elapsedNanos());
+        values.put("accuracy",sample.accuracy());
+        values.put("segment",sample.segment());
+        values.put("x",sample.x()); values.put("y",sample.y()); values.put("z",sample.z());
+        values.put("scalar_value",sample.scalar());
+        helper.getWritableDatabase().insertOrThrow("sensor_history",null,values);
+    }
+
+    @Override public List<SensorSnapshot> sensorHistory(long fromInclusive,long toExclusive) {
+        User user=require(null);
+        if (fromInclusive<0 || toExclusive<=fromInclusive)
+            throw new IllegalArgumentException("Rentang riwayat sensor tidak valid.");
+        ArrayList<SensorSnapshot> result=new ArrayList<>();
+        try (Cursor c=helper.getReadableDatabase().rawQuery("SELECT * FROM sensor_history"
+                +" WHERE user_id=? AND recorded_at>=? AND recorded_at<? ORDER BY recorded_at,id",
+                new String[]{Long.toString(user.id),Long.toString(fromInclusive),Long.toString(toExclusive)})) {
+            while(c.moveToNext()) {
+                result.add(new SensorSnapshot(SensorSnapshot.Type.valueOf(text(c,"sensor_type")),
+                        SensorSnapshot.State.valueOf(text(c,"availability_status")),nullable(c,"x"),nullable(c,"y"),
+                        nullable(c,"z"),nullable(c,"scalar_value"),num(c,"recorded_at"),num(c,"elapsed_nanos"),
+                        text(c,"data_source"),(int)num(c,"accuracy"),num(c,"segment")));
             }
         }
         return result;

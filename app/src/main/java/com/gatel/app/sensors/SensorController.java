@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.function.Consumer;
 
 public final class SensorController {
     private final Context context;
@@ -25,6 +26,7 @@ public final class SensorController {
     private SensorPolicies.Stability motion=new SensorPolicies.Stability(), rotation=new SensorPolicies.Stability();
     private SensorSnapshot previousAcceleration;
     private long lastShakeAt;
+    private Consumer<SensorSnapshot> historyListener = sample -> { };
 
     public record DeviceReadiness(SensorSnapshot acceleration, SensorSnapshot light, SensorSnapshot proximity,
                                   SensorSnapshot gyro, boolean motionStable, boolean rotationStable, boolean obstruction) { }
@@ -72,7 +74,11 @@ public final class SensorController {
         } else if (sample.type()==Type.GYROSCOPE) {
             rotation.observe(SensorPolicies.lowRotation(sample.scalar()),sample.elapsedNanos());
         }
-        history.get(sample.type()).add(sample);
+        if (history.get(sample.type()).add(sample)) historyListener.accept(sample);
+    }
+
+    public void onHistorySample(Consumer<SensorSnapshot> listener) {
+        historyListener=listener==null?sample -> { }:listener;
     }
 
     public void tick() { if (provider instanceof DemoSensorProvider) ((DemoSensorProvider)provider).tick(); }

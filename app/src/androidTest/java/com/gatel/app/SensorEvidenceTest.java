@@ -78,6 +78,33 @@ public final class SensorEvidenceTest {
         finally { session.logout(); }
     }
 
+    @Test public void persistsSensorChartHistoryPerAccount() {
+        Context app=ApplicationProvider.getApplicationContext();
+        SessionManager session=new SessionManager(app);
+        AuthService auth=new AuthService(app,session);
+        SQLiteOperations repository=new SQLiteOperations(app,auth);
+        String password="sensor history fixture";
+        String user="history-"+UUID.randomUUID();
+        auth.register(user,"History Fixture","history@example.test",password);
+        auth.login(user,password,false);
+        try {
+            long now=System.currentTimeMillis();
+            SensorSnapshot sample=new SensorSnapshot(Type.ACCELEROMETER,State.AVAILABLE,1.0,2.0,3.0,
+                    Math.sqrt(14),now,SystemClock.elapsedRealtimeNanos(),"REAL",3,7);
+
+            repository.recordSensorHistory(sample);
+            List<SensorSnapshot> persisted=new SQLiteOperations(app,auth).sensorHistory(now-1,now+1);
+            assertEquals(1,persisted.size());
+            assertEquals(sample,persisted.get(0));
+
+            session.logout();
+            String other="history-"+UUID.randomUUID();
+            auth.register(other,"Other History Fixture","other-history@example.test",password);
+            auth.login(other,password,false);
+            assertTrue(repository.sensorHistory(now-1,now+1).isEmpty());
+        } finally { session.logout(); }
+    }
+
     @Test public void androidProviderRegistersAndStopsOnTheTestDevice() throws Exception {
         Context app=ApplicationProvider.getApplicationContext();
         AndroidSensorProvider provider=new AndroidSensorProvider(app);

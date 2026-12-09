@@ -9,7 +9,7 @@ export function attendanceRow(row:Attendance & {user:Pick<User,"identifier"|"nam
 }
 export function activityRow(row:Activity & {attendance:{location:string}}) {
   return {id:row.id,attendanceId:row.attendanceId,title:row.title,category:row.category,description:row.description,
-    photo:row.mediaId??"",location:row.attendance.location,created:epoch(row.created),
+    photo:row.mediaId??"",location:row.attendance.location,created:epoch(row.created),photoAddedAt:epoch(row.photoAddedAt),
     latitude:row.latitude,longitude:row.longitude,locationTime:epoch(row.locationTime),updatedAt:epoch(row.updatedAt)};
 }
 export const evidenceRow=(row:AttendanceEvidence)=>({

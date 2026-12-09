@@ -1,13 +1,14 @@
 import express, {type Request, type Response} from "express";
 import helmet from "helmet";
 import multer from "multer";
-import {access} from "node:fs/promises";
+import {access,unlink} from "node:fs/promises";
 import {constants} from "node:fs";
+import {join} from "node:path";
 import {z} from "zod";
 import {authentication, type Actor} from "./auth.js";
 import {type Config} from "./config.js";
 import {type Db, type Tx, lock} from "./db.js";
-import {coords, distance, fix, jpeg, photoLimit, publish, submission, validate} from "./evidence.js";
+import {coords, distance, fix, jpeg, photoLimit, publish, submission, timestamp, validate} from "./evidence.js";
 import {Failure, digest, epoch, forbidden, id, missing, pagination, reject} from "./http.js";
 import {activityRow, attendanceRow, csvCell, evidenceRow, routeRow, sensorRow} from "./presentation.js";
 
@@ -19,7 +20,7 @@ const time=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 const siteInput=coords.extend({name:z.string().trim().min(2).max(100),address:z.string().trim().min(2).max(250),
   radius:z.number().int().min(20).max(500),arrival:time,departure:time,tolerance:z.number().int().min(0).max(180)});
 const activityInput=z.object({title:z.string().trim().min(1).max(100),category:z.string().trim().min(1).max(60),
-  description:z.string().trim().min(1).max(2000),location:fix.optional()});
+  description:z.string().trim().min(1).max(2000),location:fix.optional(),photoAddedAt:timestamp.optional()});
 const routeInput=z.object({points:z.array(fix.extend({pointId:z.uuid(),segment:z.number().int().positive(),
   sequence:z.number().int().positive().max(2147483647)})).min(1).max(50)});
 const reportDate=z.union([z.string().regex(/^\d{1,15}$/).transform(Number),z.iso.datetime()]).pipe(z.coerce.date());
@@ -183,6 +184,35 @@ export function app(db:Db,cfg:Config) {
     res.json(rows.map(attendanceRow));
   });
   api.get("/attendances/:id",async (req,res)=>{res.json(attendanceRow(await readAttendance(res,id.parse(req.params.id))));});
+  api.delete("/attendances/:id",async (req,res)=>{
+    checkAdmin(actor(res));
+    const attendanceId=id.parse(req.params.id);
+    const removedMedia=await db.$transaction(async tx=>{
+      const owner=await tx.attendance.findUnique({where:{id:attendanceId},select:{userId:true}});
+      if (!owner) return missing();
+      await lock(tx,"worker-attendance",owner.userId);
+      const row=await tx.attendance.findUnique({where:{id:attendanceId},
+        include:{evidence:{select:{id:true,mediaId:true}},activities:{select:{mediaId:true}}}});
+      if (!row) return missing();
+      if (row.status==="IN_PROGRESS") reject(409,"ATTENDANCE_ACTIVE","Presensi yang sedang berlangsung tidak dapat dihapus.");
+      const mediaIds=[...new Set([...row.evidence.map(item=>item.mediaId),
+        ...row.activities.map(item=>item.mediaId)].filter((mediaId):mediaId is string=>mediaId!==null))];
+      const evidenceIds=row.evidence.map(item=>item.id);
+      if (evidenceIds.length) await tx.sensorSnapshot.deleteMany({where:{evidenceId:{in:evidenceIds}}});
+      await tx.attendanceEvidence.deleteMany({where:{attendanceId}});
+      await tx.activity.deleteMany({where:{attendanceId}});
+      await tx.locationLog.deleteMany({where:{attendanceId}});
+      await tx.attendance.delete({where:{id:attendanceId}});
+      if (mediaIds.length) await tx.media.deleteMany({where:{id:{in:mediaIds}}});
+      return mediaIds;
+    });
+    for (const mediaId of removedMedia) {
+      await unlink(join(cfg.MEDIA_DIR,mediaId+".jpg")).catch((failure:NodeJS.ErrnoException)=>{
+        if (failure.code!=="ENOENT") console.error("Could not remove deleted attendance photo.",failure);
+      });
+    }
+    res.sendStatus(204);
+  });
   api.get("/attendances/:id/evidence",async (req,res)=>{
     const row=await readAttendance(res,id.parse(req.params.id));
     const evidence=await db.attendanceEvidence.findMany({where:{attendanceId:row.id},include:{sensors:true},orderBy:{id:"asc"}});
@@ -226,7 +256,8 @@ export function app(db:Db,cfg:Config) {
       let mediaId:string|undefined;
       if (image) mediaId=(await tx.media.create({data:await publish(cfg.MEDIA_DIR,image)})).id;
       const change={title:data.title,category:data.category,description:data.description,
-        latitude:gps?.latitude,longitude:gps?.longitude,locationTime:gps?new Date(gps.time):undefined,mediaId};
+        latitude:gps?.latitude,longitude:gps?.longitude,locationTime:gps?new Date(gps.time):undefined,mediaId,
+        photoAddedAt:data.photoAddedAt?new Date(data.photoAddedAt):image?new Date():undefined};
       return activityId?tx.activity.update({where:{id:activityId},data:change,include:{attendance:true}})
         :tx.activity.create({data:{...change,attendanceId:open.id},include:{attendance:true}});
     });

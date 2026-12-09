@@ -7,17 +7,17 @@ import static com.gatel.app.location.GeofenceValidator.Status.*;
 import static org.junit.Assert.*;
 
 public final class GeofencePolicyTest {
-    @Test public void uncertaintyExtendsAcrossTheBoundary() {
-        assertEquals(INSIDE,GeofenceValidator.boundary(80,20,100));
-        assertEquals(UNCERTAIN_BOUNDARY,GeofenceValidator.boundary(95,20,100));
-        assertEquals(UNCERTAIN_BOUNDARY,GeofenceValidator.boundary(120,20,100));
-        assertEquals(OUTSIDE,GeofenceValidator.boundary(121,20,100));
+    @Test public void configuredRadiusIsTheExactGeofenceBoundary() {
+        assertEquals(INSIDE,GeofenceValidator.boundary(80,100));
+        assertEquals(INSIDE,GeofenceValidator.boundary(100,100));
+        assertEquals(OUTSIDE,GeofenceValidator.boundary(101,100));
     }
 
-    @Test public void badAccuracyMockAgeAndCoordinatesAreRejected() {
+    @Test public void reportedAccuracyDoesNotShrinkTheRadiusButInvalidFixesAreRejected() {
         long now=40_000_000_000L;
         assertEquals(MOCK_LOCATION,GeofenceValidator.quality(new LocationFix(0,0,5,0,now,true),now));
-        assertEquals(LOW_ACCURACY,GeofenceValidator.quality(new LocationFix(0,0,31,0,now,false),now));
+        assertEquals(INSIDE,GeofenceValidator.quality(new LocationFix(0,0,100,0,now,false),now));
+        assertEquals(INVALID,GeofenceValidator.quality(new LocationFix(0,0,Float.NaN,0,now,false),now));
         assertEquals(STALE,GeofenceValidator.quality(new LocationFix(0,0,5,0,1,false),now));
         assertEquals(INVALID,GeofenceValidator.quality(new LocationFix(Double.NaN,0,5,0,now,false),now));
         assertEquals(INSIDE,GeofenceValidator.quality(new LocationFix(0,0,5,0,now,false),now));

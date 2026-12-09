@@ -1,12 +1,12 @@
 ﻿# GATEL · GeoAttend & Location Logger
 
-GATEL Connected v2.0.0-rc.1 is an Android Mobile Programming final project in the ITS academic context. Workers record field attendance, routes, and activities on the device. A local administrator configures sites and reviews authorized evidence.
+GATEL Connected v2.0.0-rc.1 is an Android Mobile Programming final project in the ITS academic context. Workers record field attendance, routes, and activities through the connected server. Operators configure sites and review authorized evidence.
 
 ![Worker dashboard in the Android emulator](docs/presentation_assets/03-worker-dashboard.png)
 
 ## Features
 
-- Local worker registration and one-time administrator setup on eligible fresh installations.
+- Server-backed worker registration and operator-provisioned administrator accounts; explicit local demo builds remain available for development.
 - Foreground GPS, geofence validation, and OpenStreetMap markers and routes.
 - Compose charts for accelerometer, ambient light, proximity, and gyroscope, plus shake-to-refresh and automatic theme.
 - CameraX capture and bundled ML Kit face count, with separate private evidence for check-in and checkout.
@@ -15,6 +15,8 @@ GATEL Connected v2.0.0-rc.1 is an Android Mobile Programming final project in th
 ## Build and run
 
 Use Android Studio’s JDK, SDK platform 37, and Android 7.0 or newer. Run `gradlew.bat assembleDebug testDebugUnitTest lintDebug` and install the debug APK. Run Android instrumentation on a designated emulator. For a hardware demo, verify GPS, sensor, and selfie modes are REAL.
+
+The demo credentials below are available only in the explicit legacy demo build (`-PgatelLegacyDemo=true`). The default debug build uses the configured connected API.
 
 | Debug fixture | ID | Public demo password |
 | --- | --- | --- |
@@ -25,11 +27,11 @@ Connected releases require a configured HTTPS API and a server-provisioned admin
 
 ## Technology and data
 
-Java 17, Kotlin, XML, ViewBinding, Material Components, and Compose serve the UI. GatelActivity coordinates authentication, hardware and repository boundaries. SQLiteOpenHelper manages seven tables at schema v3. Accounts use salted PBKDF2 hashes. Attendance retains site snapshots and independent evidence provenance. See the [architecture](docs/diagrams/SYSTEM_ARCHITECTURE.mmd), [ERD](docs/diagrams/ERD.mmd), and [database notes](docs/DATABASE_DESIGN.md).
+Java 17, Kotlin, XML, ViewBinding, Material Components, and Compose serve the UI. GatelActivity coordinates authentication, hardware, and repository boundaries. Connected operational records live in PostgreSQL; SQLite stores account-scoped cache and sensor diagnostics. The explicit local demo database is schema v5 and includes sensor-chart history. Attendance retains site snapshots and independent evidence provenance. See the [architecture](docs/diagrams/SYSTEM_ARCHITECTURE.mmd), [ERD](docs/diagrams/ERD.mmd), and [database notes](docs/DATABASE_DESIGN.md).
 
 ## Verification and limitations
 
-See the Phase 8 report for v1.1.0 results. The v1.0.0 baseline passed 19 JVM and 13 emulator instrumentation tests. See the [final QA report](docs/FINAL_PROJECT_REPORT.md) and [test matrix](docs/TEST_MATRIX.md). ML Kit counts visible faces. Identity, liveness, and replay resistance are outside scope. OSM tile rendering requires a working network or cache. GPS validation operates independently. Data and administrator access are local to the device.
+See the Phase 8 report for v1.1.0 results. The v1.0.0 baseline passed 19 JVM and 13 emulator instrumentation tests. See the [final QA report](docs/FINAL_PROJECT_REPORT.md) and [test matrix](docs/TEST_MATRIX.md). ML Kit counts visible faces. Identity, liveness, and replay resistance are outside scope. OSM tile rendering requires a working network or cache. GPS validation operates independently. Connected data and administrator access are server-backed; only the explicit legacy demo stores operational records locally.
 
 ## Academic handover
 
@@ -51,6 +53,6 @@ Pekerja memakai Beranda, Aktivitas, Riwayat dan Profil. Diagnostik sensor ada di
 
 The v2.0.0 release candidate connects Android to Express and PostgreSQL. Start with the [backend setup](docs/BACKEND_SETUP.md), [API contract](docs/API_DOCUMENTATION.md), and [Android connection guide](docs/ANDROID_BACKEND_INTEGRATION.md). See the [Phase 9 report](docs/PHASE_9_REPORT.md) for verified results, production restrictions and remaining acceptance tests. The v1.1.0 demo credentials above apply to the explicit local demo build only.
 
-## Branch backup Connected
+## backend-v2
 
-Branch ini menyimpan GATEL Connected v2.0.0-rc.1 (versionCode 4) dari Phase 9. Statusnya release candidate dengan pengujian perangkat fisik dan penerimaan rilis yang masih terbuka. Peningkatan penyimpanan riwayat grafik sensor di tabel SQLite v4 sensor_history pada main belum digabung ke versi Connected ini. Lihat [laporan Phase 9](docs/PHASE_9_REPORT.md) untuk hasil pengujian dan keterbatasannya.
+This branch integrates the Android UI and app behavior with the existing Express/PostgreSQL backend. Connected operational data remains server-authoritative; account-scoped SQLite is used for cache, route retries, and sensor diagnostics. See [Phase 9](docs/PHASE_9_REPORT.md) for release-candidate limitations.

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
+import com.gatel.app.BuildConfig;
 import com.gatel.app.media.AttendancePhotoStore;
 import com.gatel.app.models.*;
 import com.gatel.app.repositories.OperationalRepository;
@@ -118,9 +119,13 @@ public final class ConnectedOperations implements OperationalRepository {
             write("POST","locations/"+id+"/confirm",json("latitude",item.latitude(),"longitude",item.longitude()));
     }
 
-    @Override public void saveActivity(long id,String title,String category,String description,String photo,LocationFix fix) {
-        JSONObject data=fix==null?json("title",title,"category",category,"description",description)
-                :json("title",title,"category",category,"description",description,"location",fix(fix));
+    @Override public void saveActivity(long id,String title,String category,String description,String photo,
+                                       long photoAddedAt,LocationFix fix) {
+        JSONObject data=json("title",title,"category",category,"description",description);
+        try {
+            if(fix!=null) data.put("location",fix(fix));
+            if(photoAddedAt>0) data.put("photoAddedAt",photoAddedAt);
+        } catch(org.json.JSONException invalid) {throw malformed();}
         byte[] attachment=photo!=null && photo.startsWith("content:")?activityPhoto(Uri.parse(photo)):null;
         api.request(id>0?"PATCH":"POST",id>0?"activities/"+id:"activities",
                 attachment==null?body(data):multipart(data,RequestBody.create(attachment,JPEG)),true);
@@ -147,6 +152,7 @@ public final class ConnectedOperations implements OperationalRepository {
     }
 
     @Override public void deleteActivity(long id) {api.request("DELETE","activities/"+id,null,true);}
+    @Override public void deleteAttendance(long id) {api.request("DELETE","attendances/"+id,null,true);}
 
     @Override public long confirm(VerificationAttempt attempt) {
         String scope=scope();
@@ -299,6 +305,16 @@ public final class ConnectedOperations implements OperationalRepository {
                     sensor.optLong("recordedAt"),0,sensor.optString("source"),sensor.optInt("accuracy"),0));
         });
     }
+    @Override public void recordSensorHistory(SensorSnapshot sample) {
+        if(sample==null || !sample.wellFormed() || !BuildConfig.DEBUG && !"REAL".equals(sample.source()))
+            throw new IllegalArgumentException("Data sensor tidak valid.");
+        cache.recordSensorHistory(scope(),sample);
+    }
+    @Override public List<SensorSnapshot> sensorHistory(long fromInclusive,long toExclusive) {
+        if(fromInclusive<0 || toExclusive<=fromInclusive)
+            throw new IllegalArgumentException("Rentang riwayat sensor tidak valid.");
+        return cache.sensorHistory(scope(),fromInclusive,toExclusive);
+    }
     public Bitmap thumbnail(String id) {
         if(!AttendancePhotoStore.safeId(id)) return null;
         byte[] bytes=get("media/"+id);
@@ -376,6 +392,6 @@ public final class ConnectedOperations implements OperationalRepository {
     private static FieldActivity activity(JSONObject row) {
         return new FieldActivity(row.optLong("id"),row.optLong("attendanceId"),row.optString("title"),row.optString("category"),
                 row.optString("description"),row.optString("photo"),row.optString("location"),row.optLong("created"),
-                number(row,"latitude"),number(row,"longitude"),row.optLong("locationTime"));
+                row.optLong("photoAddedAt"),number(row,"latitude"),number(row,"longitude"),row.optLong("locationTime"));
     }
 }

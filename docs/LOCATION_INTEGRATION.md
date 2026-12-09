@@ -4,7 +4,7 @@
 
 Izin lokasi diminta saat pekerja atau admin menekan tindakan lokasi. Android menerima permintaan izin kasar dan presisi bersama. Penolakan dan izin kasar ditangani dengan penjelasan dan tautan ke pengaturan. Fused Location membutuhkan Google Play Services dan layanan lokasi aktif. Aplikasi tidak meminta izin lokasi latar belakang.
 
-`GeofenceValidator` membatasi umur pengukuran ke 30 detik dan akurasi ke 30 m. `Location.distanceBetween()` menghitung jarak terhadap koordinat SQLite. Lokasi di dalam hanya bila estimasi jarak ditambah akurasi masih dalam radius. Posisi dekat batas membutuhkan pengukuran ulang. Flag mock ditolak di mode nyata. Flag tersebut tidak memberi jaminan terhadap pemalsuan lokasi.
+`GeofenceValidator` membatasi umur pengukuran ke 30 detik dan memerlukan nilai akurasi yang valid. `Location.distanceBetween()` menghitung jarak terhadap koordinat SQLite. Geofence mengikuti radius yang dikonfigurasi untuk lokasi: titik diterima bila jarak terukur tidak melebihi radius, tanpa mengurangi radius berdasarkan estimasi akurasi GPS. Flag mock ditolak di mode nyata. Flag tersebut tidak memberi jaminan terhadap pemalsuan lokasi.
 
 Admin harus mengonfirmasi koordinat untuk mengaktifkannya bagi sesi REAL. Data lokasi contoh dan koordinat yang belum dikonfirmasi tetap dapat ditinjau admin. Checkout memakai koordinat serta radius snapshot sesi lama. Sesi DEMO yang sedang terbuka tetap memakai GPS DEMO saat checkout. GPS REAL selalu memakai provider perangkat. Selfie simulasi hanya digunakan untuk alur akademik di build debug.
 

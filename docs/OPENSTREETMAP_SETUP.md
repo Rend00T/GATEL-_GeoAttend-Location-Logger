@@ -6,8 +6,8 @@ Phase 3 menggunakan **osmdroid 6.1.20** untuk peta native Android dan **Play Ser
 
 1. Instal APK debug pada emulator dengan Google Play Services atau perangkat Android yang kompatibel.
 2. Masuk sebagai admin debug. Buka **Kelola lokasi**. Ketuk peta, geser pin, masukkan koordinat manual, atau pilih **Gunakan lokasi perangkat**. Periksa radius dan konfirmasi koordinat secara eksplisit sebelum menyimpan.
-3. Masuk sebagai pekerja. Pilih titik yang sudah dikonfirmasi admin. Tekan **Segarkan lokasi**, lalu berikan izin presisi saat diminta. Jika layanan lokasi dinonaktifkan, aktifkan melalui pengaturan Android.
-4. Perekaman berjalan dari tombol pelacakan ketika aplikasi terlihat. Gunakan **Jeda**, **Lanjutkan**, atau **Hentikan**. Saat aplikasi beralih ke latar belakang, perekaman dijeda.
+3. Masuk sebagai pekerja. Pilih titik yang sudah dikonfirmasi admin. Peta lokasi dan radius geofence langsung tampil sebelum Anda melanjutkan presensi. Aplikasi mencoba mengambil lokasi otomatis; gunakan **Perbarui lokasi** untuk mencoba lagi jika diperlukan. Berikan izin presisi saat diminta.
+4. Perekaman berjalan dari tombol pelacakan ketika aplikasi terlihat. Gunakan **Jeda pelacakan**, **Lanjutkan pelacakan**, atau **Hentikan pelacakan**. Saat aplikasi beralih ke latar belakang, perekaman dijeda.
 5. Mode GPS simulasi tersedia melalui pengaturan debug untuk sesi baru. Sesi DEMO lama tetap menggunakan mode aslinya saat check-out. Presensi dengan selfie simulasi dibatasi ke debug.
 
 ## Tile dan kebijakan penggunaan

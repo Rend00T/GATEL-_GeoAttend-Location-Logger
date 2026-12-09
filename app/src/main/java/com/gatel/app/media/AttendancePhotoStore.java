@@ -117,6 +117,11 @@ public final class AttendancePhotoStore {
 
     public Bitmap thumbnail(String id) throws IOException { return decode(child(committed,id,".jpg"),480); }
 
+    public boolean deleteCommitted(String id) throws IOException {
+        File image=child(committed,id,".jpg");
+        return !image.exists() || image.delete();
+    }
+
     public void abandon(String id) {
         try { staged(id).delete(); child(staging,id,".raw.jpg").delete(); }
         catch (IOException ignored) { }

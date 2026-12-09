@@ -2,6 +2,7 @@ package com.gatel.app;
 
 import android.content.Context;
 import android.database.Cursor;
+import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteDatabase;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -9,6 +10,7 @@ import com.gatel.app.database.DatabaseHelper;
 import com.gatel.app.models.AttendanceLocation;
 import com.gatel.app.repositories.SQLiteOperations;
 import com.gatel.app.services.AuthService;
+import com.gatel.app.security.PasswordHasher;
 import com.gatel.app.session.SessionManager;
 import java.util.UUID;
 import org.junit.Test;
@@ -40,8 +42,10 @@ public final class OperationalDatabaseTest {
         expectRejection(() -> operations.confirm(verify(auth,site.id(),-1,System.currentTimeMillis(),1)));
         long attendance = operations.confirm(verify(auth,site.id(),-1,System.currentTimeMillis(),0));
         expectRejection(() -> operations.confirm(verify(auth,site.id(),-1,System.currentTimeMillis(),0)));
-        operations.saveActivity(-1,"Survey","Survei","Test activity","");
+        long photoAddedAt=System.currentTimeMillis();
+        operations.saveActivity(-1,"Survey","Survei","Test activity","content://fixture/photo",photoAddedAt,null);
         long activity = operations.snapshot().activities().get(0).id();
+        assertEquals(photoAddedAt,operations.snapshot().activities().get(0).photoAddedAt());
         operations.tracking("running",5);
         operations.tracking("paused",5);
         session.logout();
@@ -71,7 +75,24 @@ public final class OperationalDatabaseTest {
             assertEquals(32,c.getBlob(0).length);
             assertEquals(16,c.getBlob(1).length);
         }
-        session.logout();
+        expectRejection(() -> operations.deleteAttendance(attendance));
+        String adminIdentifier="test-admin-"+UUID.randomUUID();
+        AuthService.insert(db,new PasswordHasher(),adminIdentifier,"Test Admin",
+                adminIdentifier+"@example.test",password,"admin");
+        long adminId=auth.login(adminIdentifier,password,false).id;
+        try {
+            operations.deleteAttendance(attendance);
+            assertTrue(operations.snapshot().attendances().isEmpty());
+            assertEquals(0,DatabaseUtils.longForQuery(db,"SELECT COUNT(*) FROM activities WHERE attendance_id=?",
+                    new String[]{Long.toString(attendance)}));
+            assertEquals(0,DatabaseUtils.longForQuery(db,"SELECT COUNT(*) FROM location_logs WHERE attendance_id=?",
+                    new String[]{Long.toString(attendance)}));
+            assertEquals(0,DatabaseUtils.longForQuery(db,"SELECT COUNT(*) FROM attendance_evidence WHERE attendance_id=?",
+                    new String[]{Long.toString(attendance)}));
+        } finally {
+            session.logout();
+            db.delete("users","id=?",new String[]{Long.toString(adminId)});
+        }
     }
 
     private static void expectRejection(Runnable attempt) {

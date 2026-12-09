@@ -153,6 +153,7 @@ model Activity {
   locationTime DateTime?
   mediaId String? @unique
   media Media? @relation(fields: [mediaId], references: [id])
+  photoAddedAt DateTime?
   created DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 }

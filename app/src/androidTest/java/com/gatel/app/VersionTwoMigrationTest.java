@@ -17,7 +17,7 @@ public final class VersionTwoMigrationTest {
         verifyUpgrade(true);
     }
 
-    @Test public void chainsVersionOneToVersionThree() {
+    @Test public void chainsVersionOneToVersionFive() {
         verifyUpgrade(false);
     }
 
@@ -53,7 +53,7 @@ public final class VersionTwoMigrationTest {
                 }
                 try (Cursor c=db.rawQuery("PRAGMA foreign_key_check",null)) { assertFalse(c.moveToFirst()); }
             }
-            try (SQLiteOpenHelper helper=new SQLiteOpenHelper(context,name,null,3) {
+            try (SQLiteOpenHelper helper=new SQLiteOpenHelper(context,name,null,5) {
                 @Override public void onConfigure(SQLiteDatabase db) { db.setForeignKeyConstraintsEnabled(true); }
                 @Override public void onCreate(SQLiteDatabase db) { fail("Unexpected fresh creation"); }
                 @Override public void onUpgrade(SQLiteDatabase db,int from,int to) {
@@ -61,12 +61,12 @@ public final class VersionTwoMigrationTest {
                 }
             }) {
                 SQLiteDatabase db=helper.getWritableDatabase();
-                assertEquals(3,db.getVersion());
+                assertEquals(5,db.getVersion());
                 for (String table:new String[]{"users","locations","attendances","activities","location_logs",
-                        "attendance_evidence","sensor_snapshots"}) {
+                        "attendance_evidence","sensor_snapshots","sensor_history"}) {
                     try (Cursor c=db.rawQuery("SELECT COUNT(*) FROM "+table,null)) {
                         assertTrue(c.moveToFirst());
-                        assertEquals(table.equals("locations")?2:1,c.getInt(0));
+                        assertEquals(table.equals("locations")?2:table.equals("sensor_history")?0:1,c.getInt(0));
                     }
                 }
                 try (Cursor c=db.rawQuery("SELECT hex(password_hash) FROM users WHERE id=1",null)) {
@@ -76,6 +76,10 @@ public final class VersionTwoMigrationTest {
                     assertTrue(c.moveToFirst());
                     assertEquals("DEMO",c.getString(0)); assertEquals("DEMO",c.getString(1));
                     assertTrue(c.isNull(2)); assertTrue(c.isNull(3));
+                }
+                try (Cursor c=db.rawQuery("SELECT photo_added_at FROM activities WHERE id=1",null)) {
+                    assertTrue(c.moveToFirst());
+                    assertTrue(c.isNull(0));
                 }
                 try (Cursor c=db.rawQuery("PRAGMA foreign_key_check",null)) { assertFalse(c.moveToFirst()); }
             }
