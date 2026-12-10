@@ -52,7 +52,7 @@ Status `Ada di sumber` berarti rute memiliki implementasi Android. Verifikasi ru
 
 | C08 | Check-out berhasil | Presensi | [Frame](https://www.figma.com/design/kYKM2gE5SL1ZzWKk51Qv1O?node-id=4-1421) | Ada di sumber | Rute/state lokal |
 
-| D01 | Peta ITS | Peta dan perjalanan | [Frame](https://www.figma.com/design/kYKM2gE5SL1ZzWKk51Qv1O?node-id=4-1434) | Ada di sumber | Rute/state lokal |
+| D01 | Peta Perjalanan | Peta dan perjalanan | [Frame](https://www.figma.com/design/kYKM2gE5SL1ZzWKk51Qv1O?node-id=4-1434) | Ada di sumber | Rute/state lokal |
 
 | D02 | Pelacakan aktif | Peta dan perjalanan | [Frame](https://www.figma.com/design/kYKM2gE5SL1ZzWKk51Qv1O?node-id=4-1457) | Ada di sumber | Rute/state lokal |
 

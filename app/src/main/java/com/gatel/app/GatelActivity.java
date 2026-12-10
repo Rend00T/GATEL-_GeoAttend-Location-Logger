@@ -237,6 +237,11 @@ public abstract class GatelActivity extends AppCompatActivity {
             pendingActivityCameraFile=state.getString("activityCameraFile");
         }
         ui = ActivityMainBinding.inflate(getLayoutInflater());
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
         setContentView(ui.getRoot());
         boolean dark = (getResources().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
@@ -977,7 +982,7 @@ public abstract class GatelActivity extends AppCompatActivity {
                 if (!matches(item.name(), value(search))) continue;
                 MaterialButton button = new MaterialButton(this);
                 button.setText(item.name() + "\n" + item.address() + " · " + item.arrival() + "–" + item.departure());
-                button.setTextColor(color(R.color.ink));
+                button.setTextColor(android.graphics.Color.WHITE);
                 button.setOnClickListener(v -> { resetAttempt(false, item.id(), -1); go("C02"); });
                 append(results, button, -2, 6);
             }
