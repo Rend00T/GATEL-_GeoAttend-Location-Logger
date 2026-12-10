@@ -2,6 +2,7 @@ package com.gatel.app;
 
 import android.content.Intent;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -513,16 +514,17 @@ public abstract class GatelActivity extends AppCompatActivity {
         parent.addView(view, params);
     }
 
-    private void line(String value) { append(body, text(value, 15, color(R.color.muted), false), -2, 12); }
-    private void heading(String value) { append(body, text(value, 20, color(R.color.ink), true), -2, 10); }
+    private void line(String value) { append(body, text(value, 15, color(R.color.muted), false), -2, 10); }
+    private void heading(String value) { append(body, text(value, 22, color(R.color.ink), true), -2, 12); }
 
     private LinearLayout panel(int fill) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(14), dp(16), dp(14));
+        box.setPadding(dp(18), dp(16), dp(18), dp(16));
         GradientDrawable background = new GradientDrawable();
         background.setColor(fill);
-        background.setCornerRadius(dp(16));
+        background.setCornerRadius(dp(20));
+        background.setStroke(dp(1), color(R.color.line));
         append(body, box, -2, 12);
         box.setBackground(background);
         return box;
@@ -530,7 +532,7 @@ public abstract class GatelActivity extends AppCompatActivity {
 
     private void card(String title, String info) {
         LinearLayout box = panel(color(R.color.surface));
-        append(box, text(title, 17, color(R.color.ink), true), -2, 4);
+        append(box, text(title, 18, color(R.color.ink), true), -2, 6);
         append(box, text(info, 14, color(R.color.muted), false), -2, 0);
     }
 
@@ -541,12 +543,19 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private MaterialButton action(String label, boolean primary, Runnable click) {
+        return actionIn(body, label, primary, click);
+    }
+
+    private MaterialButton actionIn(LinearLayout parent, String label, boolean primary, Runnable click) {
         MaterialButton button = new MaterialButton(this, null,
                 primary ? com.google.android.material.R.attr.materialButtonStyle
                         : com.google.android.material.R.attr.materialButtonOutlinedStyle);
         button.setText(label);
         button.setAllCaps(false);
         button.setMinHeight(getResources().getDimensionPixelSize(R.dimen.touch_target));
+        button.setCornerRadius(dp(14));
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
         if (primary) {
             int[][] enabledStates={{-android.R.attr.state_enabled},{}};
             button.setBackgroundTintList(new android.content.res.ColorStateList(enabledStates,
@@ -557,7 +566,7 @@ public abstract class GatelActivity extends AppCompatActivity {
             button.setTextColor(color(R.color.ink));
         }
         button.setOnClickListener(v -> { if (!busy) click.run(); });
-        append(body, button, -2, 6);
+        append(parent, button, -2, 6);
         return button;
     }
 
@@ -704,10 +713,12 @@ public abstract class GatelActivity extends AppCompatActivity {
                 card("Sensor perangkat", "Sensor bawaan dapat dibaca sesuai ketersediaan perangkat. Demo memakai nilai simulasi.");
                 action("Kembali ke beranda", true, () -> root(home())); break;
             case "B01": case "B02": case "B03": dashboard(); break;
-            case "B04": line("Belum ada notifikasi."); break;
+            case "B04": card("Belum ada notifikasi","Pembaruan presensi dan perjalanan akan muncul di sini."); break;
             case "C01": selectLocation(); break;
             case "C02": validateLocation(); break;
             case "C03":
+                heading("Kesiapan perangkat");
+                line("Periksa kondisi perangkat sebelum melanjutkan.");
                 readinessCards();
                 line(getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_CAMERA_ANY)
                         ?"Kamera diperlukan untuk menyimpan foto presensi privat."
@@ -802,6 +813,8 @@ public abstract class GatelActivity extends AppCompatActivity {
             initialAdminSetup();
             return;
         }
+        LinearLayout page = body;
+        body = panel(color(R.color.surface));
         heading("Selamat datang");
         line("Masuk untuk mencatat kehadiran dan aktivitas lapangan.");
         EditText id = input("NRP / ID pengguna", store.read("remember_id", ""));
@@ -818,9 +831,12 @@ public abstract class GatelActivity extends AppCompatActivity {
                     () -> root(home()));
         });
         link("Daftar akun", "A06");
+        body = page;
     }
 
     private void initialAdminSetup() {
+        LinearLayout page = body;
+        body = panel(color(R.color.surface));
         heading("Siapkan pengelola perangkat");
         line("Lanjutkan hanya jika Anda bertanggung jawab atas penyiapan awal perangkat GATEL ini.");
         EditText name=input("Nama pengelola",""), id=input("ID pengelola unik",""), email=input("Email","");
@@ -842,9 +858,14 @@ public abstract class GatelActivity extends AppCompatActivity {
                 initialAdminAvailable=false;
             },() -> { render(); message("Akun pengelola dibuat. Silakan masuk."); });
         });
+        body = page;
     }
 
     private void register() {
+        LinearLayout page = body;
+        body = panel(color(R.color.surface));
+        heading("Buat akun");
+        line("Lengkapi informasi untuk mulai menggunakan GATEL.");
         EditText name = input("Nama lengkap", ""), id = input("NRP / ID pengguna", "");
         EditText email = input("Email", "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
         int passwordType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
@@ -862,40 +883,99 @@ public abstract class GatelActivity extends AppCompatActivity {
                 root("A05"); message("Akun berhasil dibuat");
             });
         });
+        body = page;
         action("Kembali ke halaman masuk", false, this::back);
     }
 
     private void dashboard() {
-        heading("Halo, " + snapshot.user().name);
-        line(date(System.currentTimeMillis(), "EEEE, d MMMM yyyy"));
+        long now = System.currentTimeMillis();
         Attendance open=active(), last=completedToday();
+        append(body, text("Halo, " + snapshot.user().name, 26, color(R.color.ink), true), -2, 2);
+        append(body, text(date(now, "EEEE, d MMMM yyyy"), 14, color(R.color.muted), false), -2, 18);
+
+        long attendanceCount = snapshot.attendances().stream()
+                .filter(item -> sameAttendanceDay(item.start(), now)).count();
+        long activityCount = snapshot.activities().stream()
+                .filter(item -> sameAttendanceDay(item.created(), now)).count();
+
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(dp(20), dp(20), dp(20), dp(18));
+        GradientDrawable heroBackground = new GradientDrawable();
+        heroBackground.setColor(color(R.color.brand));
+        heroBackground.setCornerRadius(dp(24));
+        hero.setBackground(heroBackground);
+        hero.setElevation(dp(2));
+        append(body, hero, -2, 16);
+
         if (open!=null) {
-            LinearLayout status=panel(color(R.color.surface));
-            append(status,text("Sedang bertugas",20,color(R.color.ink),true),-2,4);
-            append(status,text(open.location(),16,color(R.color.ink),false),-2,4);
-            TextView elapsed=text(sessionText(),16,color(R.color.ink),false);
-            elapsed.setTag("session"); live.add(elapsed); append(status,elapsed,-2,4);
-            append(status,text(trackingLabel(open)+" · "+activitiesFor(open.id()).size()+" aktivitas",
-                    14,color(R.color.ink),false),-2,4);
-            action("Kelola pekerjaan",true,() -> root("E01"));
-            link("Akhiri presensi","C07");
-            showStoredProvenance(open,"CHECK_IN");
+            append(hero, text("PRESENSI BERJALAN", 12, color(R.color.accent), true), -2, 8);
+            append(hero, text("Sedang bertugas", 23, 0xffffffff, true), -2, 4);
+            append(hero, text(open.location(), 16, 0xffffffff, false), -2, 8);
+            TextView elapsed=text(sessionText(),15,0xffffffff,false);
+            elapsed.setTag("session"); live.add(elapsed); append(hero,elapsed,-2,4);
+            append(hero,text(trackingLabel(open)+" · "+activitiesFor(open.id()).size()+" aktivitas",
+                    13,color(R.color.accent),false),-2,14);
+            dashboardPrimaryAction(hero, "Kelola aktivitas", () -> root("E01"));
         } else if (last!=null) {
-            card("Presensi hari ini selesai",last.location()+"\n"+date(last.start(),"HH.mm")+"–"+date(last.end(),"HH.mm")
-                    +" · "+duration(last.duration())+" · "+activitiesFor(last.id()).size()+" aktivitas");
-            action("Lihat riwayat",true,() -> root("G01"));
-            action("Mulai presensi lagi",false,this::startFlow);
-            showStoredProvenance(last,"CHECK_OUT");
+            append(hero, text("PRESENSI HARI INI", 12, color(R.color.accent), true), -2, 8);
+            append(hero, text("Presensi selesai", 23, 0xffffffff, true), -2, 4);
+            append(hero, text(last.location(), 16, 0xffffffff, false), -2, 8);
+            append(hero, text(date(last.start(),"HH.mm")+"–"+date(last.end(),"HH.mm")
+                    +" · "+duration(last.duration()), 14, color(R.color.accent), false), -2, 14);
+            dashboardPrimaryAction(hero, "Lihat riwayat", () -> root("G01"));
         } else {
             List<AttendanceLocation> sites=eligibleSites();
             String guide=sites.isEmpty()?"Belum ada lokasi presensi yang disiapkan pengelola."
                     :sites.size()==1?sites.get(0).name():"Pilih lokasi presensi untuk memulai.";
-            card("Belum ada presensi hari ini",guide);
-            action("Mulai presensi",true,this::startFlow).setEnabled(!sites.isEmpty());
+            append(hero, text("HARI INI", 12, color(R.color.accent), true), -2, 8);
+            append(hero, text("Siap untuk presensi?", 23, 0xffffffff, true), -2, 4);
+            append(hero, text(guide, 15, 0xffffffff, false), -2, 14);
+            dashboardPrimaryAction(hero, "Mulai presensi", this::startFlow).setEnabled(!sites.isEmpty());
         }
-        long count=snapshot.activities().stream()
-                .filter(item -> sameAttendanceDay(item.created(),System.currentTimeMillis())).count();
-        card("Aktivitas hari ini",count+" catatan pekerjaan");
+
+        LinearLayout summary = new LinearLayout(this);
+        summary.setOrientation(LinearLayout.HORIZONTAL);
+        append(body, summary, -2, 16);
+        dashboardMetric(summary, String.valueOf(attendanceCount), "Presensi hari ini", "G01");
+        dashboardMetric(summary, String.valueOf(activityCount), "Aktivitas hari ini", "E01");
+        if (open != null) {
+            action("Akhiri presensi",false,() -> root("C07"));
+            showStoredProvenance(open,"CHECK_IN");
+        } else if (last != null) {
+            action("Mulai presensi lagi",false,this::startFlow);
+            showStoredProvenance(last,"CHECK_OUT");
+        }
+    }
+
+    private MaterialButton dashboardPrimaryAction(LinearLayout parent, String label, Runnable click) {
+        MaterialButton button = actionIn(parent, label, true, click);
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color(R.color.accent)));
+        button.setTextColor(color(R.color.brand));
+        button.setCornerRadius(dp(14));
+        return button;
+    }
+
+    private void dashboardMetric(LinearLayout parent, String value, String label, String target) {
+        LinearLayout tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        tile.setPadding(dp(16), dp(14), dp(16), dp(14));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color(R.color.surface));
+        background.setCornerRadius(dp(18));
+        background.setStroke(dp(1), color(R.color.line));
+        tile.setBackground(background);
+        tile.setClickable(true);
+        tile.setFocusable(true);
+        tile.setContentDescription(value + " " + label);
+        tile.setOnClickListener(v -> root(target));
+        android.widget.LinearLayout.LayoutParams params =
+                new android.widget.LinearLayout.LayoutParams(0, dp(88), 1);
+        params.setMarginEnd(dp(8));
+        parent.addView(tile, params);
+        append(tile, text(value, 24, color(R.color.brand), true), -2, 2);
+        append(tile, text(label, 12, color(R.color.muted), false), -2, 0);
     }
 
     private Attendance completedToday() {
@@ -972,6 +1052,8 @@ public abstract class GatelActivity extends AppCompatActivity {
         return site == null ? 0 : site.radius();
     }
     private void selectLocation() {
+        heading("Pilih lokasi");
+        line("Pilih lokasi presensi yang sudah dikonfirmasi pengelola.");
         EditText search = input("Cari lokasi ITS", "");
         LinearLayout results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
@@ -982,7 +1064,7 @@ public abstract class GatelActivity extends AppCompatActivity {
                 if (!matches(item.name(), value(search))) continue;
                 MaterialButton button = new MaterialButton(this);
                 button.setText(item.name() + "\n" + item.address() + " · " + item.arrival() + "–" + item.departure());
-                button.setTextColor(android.graphics.Color.WHITE);
+                surfaceButton(button);
                 button.setOnClickListener(v -> { resetAttempt(false, item.id(), -1); go("C02"); });
                 append(results, button, -2, 6);
             }
@@ -1311,8 +1393,29 @@ public abstract class GatelActivity extends AppCompatActivity {
         Attendance item=attendance(selected);
         if (item==null) {line("Presensi tidak tersedia.");return;}
         boolean completed="C08".equals(screen);
-        heading(completed?"Presensi selesai":"Presensi dimulai");
-        card(item.location(),date(completed?item.end():item.start(),"HH.mm")+" WIB");
+        LinearLayout confirmation=new LinearLayout(this);
+        confirmation.setOrientation(LinearLayout.VERTICAL);
+        confirmation.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        confirmation.setPadding(dp(22),dp(24),dp(22),dp(22));
+        GradientDrawable confirmationBackground=new GradientDrawable();
+        confirmationBackground.setColor(color(R.color.brand));
+        confirmationBackground.setCornerRadius(dp(24));
+        confirmation.setBackground(confirmationBackground);
+        append(body,confirmation,-2,18);
+        TextView mark=text("✓",34,color(R.color.brand),true);
+        mark.setGravity(android.view.Gravity.CENTER);
+        GradientDrawable markBackground=new GradientDrawable();
+        markBackground.setShape(GradientDrawable.OVAL);
+        markBackground.setColor(color(R.color.accent));
+        mark.setBackground(markBackground);
+        LinearLayout.LayoutParams markParams=new LinearLayout.LayoutParams(dp(64),dp(64));
+        markParams.bottomMargin=dp(12);
+        confirmation.addView(mark,markParams);
+        append(confirmation,text(completed?"Presensi selesai":"Presensi dimulai",
+                24,android.graphics.Color.WHITE,true),-2,6);
+        append(confirmation,text(item.location(),16,android.graphics.Color.WHITE,false),-2,4);
+        append(confirmation,text(date(completed?item.end():item.start(),"HH.mm")+" WIB",
+                14,color(R.color.accent),false),-2,0);
         if (completed) {
             line(duration(item.duration())+" · "+activitiesFor(item.id()).size()+" aktivitas");
             action("Lihat riwayat",true,() -> root("G01"));
@@ -1327,6 +1430,9 @@ public abstract class GatelActivity extends AppCompatActivity {
     private void maps() {
         Attendance open=active();
         Attendance target=screen.equals("D04")?attendance(selected):open;
+        if (screen.equals("D01")) heading("Lokasi presensi");
+        else if (screen.equals("D04")) heading("Ringkasan perjalanan");
+        else heading(screen.equals("D03")?"Perjalanan dijeda":"Pelacakan langsung");
         GeoPoint center=target==null?new GeoPoint(-7.2813,112.7946):new GeoPoint(target.latitude(),target.longitude());
         GatelMap map=osm(center);
         if (screen.equals("D01")) {
@@ -1494,9 +1600,7 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private void activityRow(LinearLayout parent,FieldActivity item) {
-        MaterialButton button=listAction(parent,item.id(),item.title()+" · "+item.category()+" · "+date(item.created(),"d MMM · HH.mm"),"E03",false);
-        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color(R.color.brand)));
-        button.setTextColor(android.graphics.Color.WHITE);
+        listAction(parent,item.id(),item.title()+" · "+item.category()+" · "+date(item.created(),"d MMM · HH.mm"),"E03");
         showActivityDocumentation(parent,item);
     }
 
@@ -1543,8 +1647,10 @@ public abstract class GatelActivity extends AppCompatActivity {
 
     private void records(String key, String detail, String addLabel, String add) {
         boolean sites = key.equals("locations");
-        EditText search = input(sites ? "Cari lokasi" : "Cari aktivitas", "");
+        heading(sites ? "Lokasi presensi" : "Aktivitas lapangan");
+        line(sites ? "Kelola lokasi dan batas presensi perangkat ini." : "Temukan dan kelola catatan aktivitas.");
         action(addLabel, true, () -> { selected = -1; go(add); });
+        EditText search = input(sites ? "Cari lokasi" : "Cari aktivitas", "");
         LinearLayout results = new LinearLayout(this);
         results.setOrientation(LinearLayout.VERTICAL);
         append(body, results, -2, 4);
@@ -1554,27 +1660,37 @@ public abstract class GatelActivity extends AppCompatActivity {
                 for (AttendanceLocation item : snapshot.locations())
                     if (matches(item.name()+" "+item.address(),value(search))) listAction(results,item.id(),item.name()
                             + "\n" + item.radius() + " m · " + (item.active() ? "Aktif" : "Nonaktif")
-                            + " · " + (item.confirmed()?"Koordinat dikonfirmasi":"Koordinat belum dikonfirmasi"),detail,true);
+                            + " · " + (item.confirmed()?"Koordinat dikonfirmasi":"Koordinat belum dikonfirmasi"),detail);
             } else {
                 for (FieldActivity item : snapshot.activities())
-                    if (matches(item.title(), value(search))) listAction(results,item.id(),item.title()+"\n"+item.category(),detail,true);
+                    if (matches(item.title(), value(search))) listAction(results,item.id(),item.title()+"\n"+item.category(),detail);
             }
             if (results.getChildCount() == 0) append(results,text("Belum ada hasil",15,color(R.color.muted),false),-2,0);
         };
         watch(search,refresh); refresh.run();
     }
 
-    private MaterialButton listAction(LinearLayout parent, long id, String name, String target, boolean location) {
+    private MaterialButton listAction(LinearLayout parent, long id, String name, String target) {
         MaterialButton button = new MaterialButton(this);
         button.setText(name);
-        boolean dark = (getResources().getConfiguration().uiMode
-                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
-        button.setTextColor(location && !dark ? android.graphics.Color.WHITE : color(R.color.ink));
-        button.setAllCaps(false);
+        surfaceButton(button);
         button.setOnClickListener(v -> { selected = id; go(target); });
         append(parent,button,-2,8);
         return button;
+    }
+
+    private void surfaceButton(MaterialButton button) {
+        button.setAllCaps(false);
+        button.setTextColor(color(R.color.ink));
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color(R.color.surface)));
+        button.setStrokeColor(android.content.res.ColorStateList.valueOf(color(R.color.line)));
+        button.setStrokeWidth(dp(1));
+        button.setCornerRadius(dp(18));
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        button.setMinHeight(dp(64));
+        button.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+        button.setPadding(dp(18), dp(12), dp(18), dp(12));
     }
 
     private String currentLocation() {
@@ -1588,6 +1704,8 @@ public abstract class GatelActivity extends AppCompatActivity {
         if (active() == null || editing && (item == null || !canChangeActivity(item))) {
             line("Aktivitas hanya dapat diubah selama sesi presensi aktif."); return;
         }
+        heading(editing ? "Edit aktivitas" : "Catat aktivitas");
+        line("Tambahkan ringkasan pekerjaan dan dokumentasi pendukung.");
         EditText title = input("Judul aktivitas", item == null ? "" : item.title());
         String[] category = {item == null ? CATEGORIES[0] : item.category()};
         MaterialButton categoryButton = action(category[0], false, () -> choose("Kategori aktivitas", CATEGORIES, i -> {
@@ -1889,6 +2007,8 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private void history(boolean admin) {
+        heading(admin ? "Presensi tim" : "Riwayat presensi");
+        line("Cari, filter, dan buka detail sesi presensi.");
         card(admin ? "Presensi tim lapangan" : "Ringkasan presensi", snapshot.attendances().size() + " sesi tersimpan");
         EditText search = input("Cari lokasi atau pekerja", "");
         String[] statuses = {"Semua", "Tepat waktu", "Terlambat", "Sedang berlangsung", "Selesai", "Dibatalkan"};
@@ -1912,7 +2032,8 @@ public abstract class GatelActivity extends AppCompatActivity {
         if (!admin) link("Statistik presensi","G03");
         link("Ekspor CSV","G04");
         ListView list = new ListView(this);
-        list.setDividerHeight(dp(4));
+        list.setDivider(null);
+        list.setDividerHeight(0);
         list.setNestedScrollingEnabled(true);
         append(body,list,dp(Math.max(200,Math.min(440,getResources().getConfiguration().screenHeightDp-320))),8);
         TextView empty = text("Tidak ada catatan untuk filter ini",15,color(R.color.muted),false);
@@ -1930,7 +2051,13 @@ public abstract class GatelActivity extends AppCompatActivity {
                             +date(item.start(),"HH.mm")+"–"+(item.end()==0?"—":date(item.end(),"HH.mm"))
                             +(item.end()==0?"":" · "+duration(item.duration()));
                     TextView row = text(label,15,color(R.color.ink),true);
-                    row.setPadding(dp(14),dp(12),dp(14),dp(12)); row.setBackgroundColor(color(R.color.surface));
+                    row.setLineSpacing(dp(3),1f);
+                    GradientDrawable rowBackground = new GradientDrawable();
+                    rowBackground.setColor(color(R.color.surface));
+                    rowBackground.setCornerRadius(dp(16));
+                    rowBackground.setStroke(dp(1), color(R.color.line));
+                    row.setBackground(new InsetDrawable(rowBackground,0,dp(4),0,dp(4)));
+                    row.setPadding(dp(18),dp(20),dp(18),dp(20));
                     return row;
                 }
             });
@@ -1978,6 +2105,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         if (item==null) {line("Catatan presensi tidak tersedia.");return;}
         heading("Ringkasan presensi");
         card(item.location(),date(item.start(),"EEEE, d MMMM yyyy")+" · "+statusLabel(item));
+        card("Ketepatan waktu",punctualityLabel(item));
         if ("admin".equals(role)) line(item.worker());
         line(date(item.start(),"HH.mm")+"–"+(item.end()==0?"—":date(item.end(),"HH.mm"))
                 +(item.end()==0?"":" · "+duration(item.duration())));
@@ -2102,6 +2230,8 @@ public abstract class GatelActivity extends AppCompatActivity {
     }
 
     private void exportScreen() {
+        heading("Ekspor laporan");
+        line("Simpan ringkasan presensi sebagai file CSV.");
         card("Format CSV", "Memuat lokasi, waktu masuk, waktu keluar, dan status.");
         action("Periode: " + reportPeriod, false, () -> choose("Rentang tanggal",
                 new String[]{"Hari ini", "Bulan ini", "Semua waktu"},
@@ -2298,19 +2428,35 @@ public abstract class GatelActivity extends AppCompatActivity {
 
     private void profile() {
         User user = snapshot.user();
-        showProfileImage(user.photo);
-        card(user.name,user.email+"\nID "+user.identifier+" · "+(user.role.equals("admin")?"Admin":"Pekerja"));
-        link("Edit profil","H02"); link("Pengaturan","H03"); link("Diagnostik perangkat","F01");
+        LinearLayout hero = new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(dp(20),dp(20),dp(20),dp(18));
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(color(R.color.brand));
+        background.setCornerRadius(dp(24));
+        hero.setBackground(background);
+        append(body,hero,-2,18);
+        showProfileImage(hero,user.photo);
+        append(hero,text(user.name,24,android.graphics.Color.WHITE,true),-2,4);
+        append(hero,text(user.email,15,android.graphics.Color.WHITE,false),-2,4);
+        append(hero,text("ID "+user.identifier+" · "+(user.role.equals("admin")?"Admin":"Pekerja"),
+                13,color(R.color.accent),false),-2,14);
+        dashboardPrimaryAction(hero,"Edit profil",() -> root("H02"));
+        heading("Pengaturan akun");
+        link("Pengaturan","H03"); link("Diagnostik perangkat","F01");
         link("Privasi dan izin","H04");
         link("Tentang GATEL","H05");
         dangerAction("Keluar",() -> go("H06"));
     }
 
-    private void showProfileImage(String uri) {
+    private void showProfileImage(LinearLayout parent,String uri) {
         if (uri.isEmpty()) return;
         android.widget.ImageView image=new android.widget.ImageView(this);
         try { image.setImageURI(android.net.Uri.parse(uri)); }
-        catch (SecurityException revoked) { line("Akses foto tidak tersedia."); return; }
+        catch (SecurityException revoked) {
+            append(parent,text("Akses foto tidak tersedia.",14,color(R.color.accent),false),-2,6);
+            return;
+        }
         if (image.getDrawable()==null) return;
         image.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
         image.setContentDescription("Foto profil");
@@ -2322,11 +2468,13 @@ public abstract class GatelActivity extends AppCompatActivity {
         LinearLayout frame=new LinearLayout(this);
         frame.setGravity(android.view.Gravity.CENTER);
         frame.addView(image,new LinearLayout.LayoutParams(dp(104),dp(104)));
-        append(body,frame,dp(120),8);
+        append(parent,frame,dp(120),8);
     }
 
     private void editProfile() {
         User user = snapshot.user();
+        heading("Edit profil");
+        line("Perbarui informasi akun dan foto profil.");
         String photo=selectedProfileImage == null ? user.photo : selectedProfileImage;
         showProfilePhotoPreview(photo);
         imagePicker(photo,92);
@@ -2425,17 +2573,57 @@ public abstract class GatelActivity extends AppCompatActivity {
             if (item.punctuality().equals("LATE")) late++;
         }
         for (AttendanceLocation site : snapshot.locations()) if (site.active()) enabled++;
-        line("Data tersimpan pada perangkat ini.");
-        card("Presensi lokal", snapshot.workerCount()+" pekerja · "+completed+" sesi selesai · "+active+" sesi aktif");
-        card("Keterlambatan",late+" presensi terlambat");
-        card("Lokasi presensi",enabled+" aktif · "+(snapshot.locations().size()-enabled)+" diarsipkan");
-        action("Kelola lokasi",true,() -> root("I02")); link("Presensi pekerja","I05");
+        long now=System.currentTimeMillis();
+        append(body,text("Halo, "+snapshot.user().name,26,color(R.color.ink),true),-2,2);
+        append(body,text(date(now,"EEEE, d MMMM yyyy"),14,color(R.color.muted),false),-2,18);
+
+        LinearLayout hero=new LinearLayout(this);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(dp(20),dp(20),dp(20),dp(18));
+        GradientDrawable heroBackground=new GradientDrawable();
+        heroBackground.setColor(color(R.color.brand));
+        heroBackground.setCornerRadius(dp(24));
+        hero.setBackground(heroBackground);
+        hero.setElevation(dp(2));
+        append(body,hero,-2,16);
+        append(hero,text("DASHBOARD ADMIN",12,color(R.color.accent),true),-2,8);
+        append(hero,text("Ringkasan operasional",23,android.graphics.Color.WHITE,true),-2,4);
+        append(hero,text(snapshot.workerCount()+" pekerja · "+enabled+" lokasi aktif",
+                15,android.graphics.Color.WHITE,false),-2,14);
+        dashboardPrimaryAction(hero,"Kelola lokasi",() -> root("I02"));
+
+        LinearLayout firstRow=new LinearLayout(this);
+        firstRow.setOrientation(LinearLayout.HORIZONTAL);
+        append(body,firstRow,-2,10);
+        dashboardMetric(firstRow,String.valueOf(active),"Sesi aktif","I05");
+        dashboardMetric(firstRow,String.valueOf(completed),"Sesi selesai","I05");
+        LinearLayout secondRow=new LinearLayout(this);
+        secondRow.setOrientation(LinearLayout.HORIZONTAL);
+        append(body,secondRow,-2,18);
+        dashboardMetric(secondRow,String.valueOf(late),"Terlambat","I05");
+        dashboardMetric(secondRow,String.valueOf(enabled),"Lokasi aktif","I02");
+
+        heading("Presensi terbaru");
+        ArrayList<Attendance> recent=new ArrayList<>(snapshot.attendances());
+        recent.sort((first,second) -> Long.compare(second.start(),first.start()));
+        if (recent.isEmpty()) {
+            card("Belum ada presensi","Catatan tim akan muncul di sini setelah presensi dibuat.");
+        } else {
+            for (int i=0;i<Math.min(3,recent.size());i++) {
+                Attendance item=recent.get(i);
+                listAction(body,item.id(),item.worker()+"\n"+item.location()+" · "+date(item.start(),"d MMM, HH.mm")
+                        +" · "+statusLabel(item),"I06");
+            }
+        }
+        action("Lihat semua presensi",false,() -> root("I05"));
     }
 
     private void locationForm() {
         boolean edit = screen.equals("I04");
         AttendanceLocation item = edit ? site(selected) : null;
         if (edit && item == null) { line("Lokasi tidak tersedia."); return; }
+        heading(edit ? "Edit lokasi" : "Tambah lokasi");
+        line("Atur titik peta, radius, jadwal, dan status lokasi presensi.");
         EditText name = input("Nama lokasi",edit?item.name():"");
         EditText address = input("Alamat",edit?item.address():"");
         GatelMap map=osm(edit?new GeoPoint(item.latitude(),item.longitude()):new GeoPoint(-7.2813,112.7946));
