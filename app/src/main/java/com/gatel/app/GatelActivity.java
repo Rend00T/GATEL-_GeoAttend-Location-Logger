@@ -1097,7 +1097,7 @@ public abstract class GatelActivity extends AppCompatActivity {
             case LOW_ACCURACY: return "Lokasi belum cukup akurat.";
             case STALE: return "Lokasi sudah kedaluwarsa";
             case SITE_UNVERIFIED: return "Koordinat belum dikonfirmasi admin";
-            case MOCK_LOCATION: return "Fake GPS detected.";
+            case MOCK_LOCATION: return "Fake GPS detected";
             default: return "Lokasi belum tersedia";
         }
     }
