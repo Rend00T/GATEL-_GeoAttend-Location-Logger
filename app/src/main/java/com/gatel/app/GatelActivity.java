@@ -1125,7 +1125,7 @@ public abstract class GatelActivity extends AppCompatActivity {
                 message("Aktifkan lokasi perangkat."); failure.run();
                 startActivity(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)); return;
             }
-            message("Mencari lokasi perangkat…");
+            message(getString(R.string.location_searching));
             position.current(fix -> { if (visible && route.equals(screen)) callback.accept(fix); },
                     () -> { if (visible && route.equals(screen)) failure.run(); });
         };
@@ -1750,7 +1750,7 @@ public abstract class GatelActivity extends AppCompatActivity {
         locationVisit.begin(attempt);
         long owner=snapshot.user().id;
         lastFix=null;
-        locationMessage=fineLocation()?"Mencari lokasi Anda…":"Aktifkan izin lokasi presisi.";
+        locationMessage=fineLocation()?getString(R.string.location_searching):"Aktifkan izin lokasi presisi.";
         updateLocationStatus.run();
         if (shaken) message("Guncangan terdeteksi, memperbarui lokasi");
         requestFix(fix -> finishLocationFix(attempt,owner,fix),() -> finishLocationFix(attempt,owner,null));
